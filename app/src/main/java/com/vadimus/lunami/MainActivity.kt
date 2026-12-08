@@ -115,7 +115,10 @@ fun MainApp() {
             myPublicId = myPublicId,
             myNickname = myNickname,
             onDismiss = { showProfileDialog = false },
-            onSave = { newNick -> myNickname = newNick; showProfileDialog = false }
+            onSave = { newNick ->
+                myNickname = newNick
+                showProfileDialog = false
+            }
         )
     }
 
@@ -450,6 +453,4 @@ fun ChatRoomScreen(
                                 db.collection("chats").document(chatRoomId).update(updates)
                             }
                         }
-                        inputText = ""
-                    }
-         
+                        inp
