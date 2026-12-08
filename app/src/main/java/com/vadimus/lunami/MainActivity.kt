@@ -79,21 +79,32 @@ fun MainApp() {
 
     var showProfileDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
-    
-    // Состояние для просмотра ЧУЖОГО профиля
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
 
+    // Загружаем или создаем профиль
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get()
             .addOnSuccessListener { document ->
                 if (document.exists()) {
                     myPublicId = document.getString("publicId") ?: "Без ID"
                     myNickname = document.getString("nickname") ?: "@user"
+                } else {
+                    // Если профиля нет, создаем его
+                    val newPrettyId = deviceAuth.generatePrettyId()
+                    val defaultNickname = "@user_${newPrettyId.take(4)}"
+                    val userData = hashMapOf(
+                        "publicId" to newPrettyId,
+                        "nickname" to defaultNickname,
+                        "realName" to "",
+                        "bio" to ""
+                    )
+                    db.collection("users").document(myHardwareId).set(userData)
+                    myPublicId = newPrettyId
+                    myNickname = defaultNickname
                 }
             }
     }
 
-    // Окна
     if (showProfileDialog) {
         ProfileDialog(
             myHardwareId = myHardwareId,
@@ -120,7 +131,6 @@ fun MainApp() {
         )
     }
     
-    // Окно чужого профиля
     if (viewUserProfileId != null) {
         UserProfileDialog(
             userId = viewUserProfileId!!,
@@ -139,7 +149,7 @@ fun MainApp() {
             chatRoomId = currentChatId,
             chatName = currentChatName,
             onBack = { currentScreen = "chats" },
-            onUserClick = { userId -> viewUserProfileId = userId } // Клик по нику
+            onUserClick = { userId -> viewUserProfileId = userId }
         )
     }
 }
@@ -230,16 +240,13 @@ fun ChatRoomScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                 ) {
-                    // Никнейм кликабельный!
                     Text(
                         text = if (isMine) "Вы" else message.senderNickname,
                         color = Color.Gray,
                         fontSize = 12.sp,
                         modifier = Modifier
                             .padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
-                            .clickable { 
-                                if (!isMine) onUserClick(message.senderId) 
-                            }
+                            .clickable { if (!isMine) onUserClick(message.senderId) }
                     )
                     Card(
                         shape = shape,
@@ -289,7 +296,6 @@ fun ChatRoomScreen(
     }
 }
 
-// --- ОКНО ЧУЖОГО ПРОФИЛЯ ---
 @Composable
 fun UserProfileDialog(userId: String, onDismiss: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
@@ -301,7 +307,6 @@ fun UserProfileDialog(userId: String, onDismiss: () -> Unit) {
     LaunchedEffect(userId) {
         db.collection("users").document(userId).get().addOnSuccessListener { doc ->
             if (doc.exists()) {
-                // Теперь мы показываем ИМЯ, которое видно всем!
                 name = doc.getString("realName").takeIf { !it.isNullOrBlank() } ?: "Не указано"
                 nickname = doc.getString("nickname") ?: ""
                 bio = doc.getString("bio") ?: ""
@@ -394,14 +399,20 @@ fun ProfileDialog(
     onSave: (String) -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
-    var editNickname by remember { mutableStateOf(myNickname) }
+    
+    // Состояние загрузки
+    var isLoading by remember { mutableStateOf(true) }
+    
+    var editNickname by remember { mutableStateOf("") }
     var editRealName by remember { mutableStateOf("") }
     var editBio by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get().addOnSuccessListener {
+            editNickname = it.getString("nickname") ?: myNickname
             editRealName = it.getString("realName") ?: ""
             editBio = it.getString("bio") ?: ""
+            isLoading = false // Данные загружены, показываем форму
         }
     }
 
@@ -409,49 +420,61 @@ fun ProfileDialog(
         onDismissRequest = onDismiss,
         title = { Text("Мой профиль", color = Color.White) },
         text = { 
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Имя и Фамилия (видят все):", color = Color.Gray, fontSize = 12.sp)
-                OutlinedTextField(
-                    value = editRealName,
-                    onValueChange = { editRealName = it },
-                    label = { Text("Имя и Фамилия") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
-                )
-                
-                Spacer(modifier = Modifier.height(12.dp))
+            if (isLoading) {
+                // Пока грузится, показываем спиннер
+                Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Color(0xFF9D4EDD))
+                }
+            } else {
+                // Когда загрузилось, показываем поля
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Имя и Фамилия (видят все):", color = Color.Gray, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = editRealName,
+                        onValueChange = { editRealName = it },
+                        label = { Text("Имя и Фамилия") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                Text("Никнейм (виден в чате):", color = Color.Gray, fontSize = 12.sp)
-                OutlinedTextField(
-                    value = editNickname,
-                    onValueChange = { editNickname = it },
-                    label = { Text("Никнейм") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
-                )
+                    Text("Никнейм (виден в чате):", color = Color.Gray, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = editNickname,
+                        onValueChange = { editNickname = it },
+                        label = { Text("Никнейм") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = editBio,
-                    onValueChange = { editBio = it },
-                    label = { Text("О себе") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
-                )
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("Ваш ID: $myPublicId", color = Color(0xFF9D4EDD), fontSize = 14.sp)
+                    OutlinedTextField(
+                        value = editBio,
+                        onValueChange = { editBio = it },
+                        label = { Text("О себе") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Ваш ID: $myPublicId", color = Color(0xFF9D4EDD), fontSize = 14.sp)
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                db.collection("users").document(myHardwareId)
-                    .update(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio))
-                    .addOnSuccessListener { onSave(editNickname) }
-            }) { Text("Сохранить", color = Color(0xFF9D4EDD)) }
+            if (!isLoading) {
+                TextButton(onClick = {
+                    db.collection("users").document(myHardwareId)
+                        .update(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio))
+                        .addOnSuccessListener { onSave(editNickname) }
+                }) { Text("Сохранить", color = Color(0xFF9D4EDD)) }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = Color.Gray) } },
+        dismissButton = { 
+            TextButton(onClick = onDismiss) { Text("Отмена", color = Color.Gray) } 
+        },
         containerColor = Color(0xFF1E132B)
     )
 }
