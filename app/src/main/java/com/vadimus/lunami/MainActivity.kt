@@ -22,6 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
+// КЛАСС СООБЩЕНИЯ (теперь он прямо здесь)
+data class ChatMessage(
+    val text: String = "",
+    val senderId: String = "",
+    val timestamp: Long = 0L
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,9 +43,9 @@ class MainActivity : ComponentActivity() {
                 // ГРАДИЕНТНЫЙ ФОН
                 val gradientBrush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black,        // Верх - черный
-                        Color(0xFF1A0B2E),  // Середина - очень темный фиолетовый
-                        Color(0xFF3A1C71)   // Низ - фиолетовый
+                        Color.Black,
+                        Color(0xFF1A0B2E),
+                        Color(0xFF3A1C71)
                     )
                 )
 
@@ -104,7 +111,6 @@ fun ChatScreen() {
                 val isMine = message.senderId == myHardwareId
                 
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
-                // Твои сообщения - черные, собеседника - темно-фиолетовые
                 val bubbleColor = if (isMine) Color.Black else Color(0xFF2A1544) 
                 
                 val shape = if (isMine) {
@@ -122,7 +128,7 @@ fun ChatScreen() {
                     Card(
                         shape = shape,
                         colors = CardDefaults.cardColors(containerColor = bubbleColor),
-                        border = BorderStroke(1.dp, Color.White), // БЕЛАЯ ОКАНТОВКА
+                        border = BorderStroke(1.dp, Color.White),
                         modifier = Modifier.widthIn(max = 280.dp)
                     ) {
                         Text(
