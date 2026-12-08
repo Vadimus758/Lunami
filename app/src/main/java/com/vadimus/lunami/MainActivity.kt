@@ -38,7 +38,6 @@ import com.google.firebase.firestore.QuerySnapshot
 import java.text.SimpleDateFormat
 import java.util.*
 
-// Классы данных
 data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
@@ -83,12 +82,12 @@ fun MainApp() {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val deviceAuth = remember { DeviceAuth(context) }
-    
+
     val myHardwareId = remember { deviceAuth.getHardwareId() }
-    
+
     var myPublicId by remember { mutableStateOf("Загрузка...") }
     var myNickname by remember { mutableStateOf("@user") }
-    
+
     var currentScreen by remember { mutableStateOf("chats") }
     var currentChatId by remember { mutableStateOf("") }
     var currentChatName by remember { mutableStateOf("") }
@@ -129,7 +128,7 @@ fun MainApp() {
             }
         )
     }
-    
+
     if (viewUserProfileId != null) {
         UserProfileDialog(userId = viewUserProfileId!!, onDismiss = { viewUserProfileId = null })
     }
@@ -182,12 +181,12 @@ fun ChatListScreen(
                     for (doc: DocumentSnapshot in snapshot.documents) {
                         val participants = doc.get("participants") as? List<*>
                         val otherId = participants?.find { it != myHardwareId } as? String
-                        
+
                         if (otherId != null) {
                             val lastMsg = doc.getString("lastMessage") ?: "Нет сообщений"
                             val lastSender = doc.getString("lastSenderName") ?: ""
                             val lastTime = doc.getLong("lastTimestamp") ?: 0L
-                            
+
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
                             val myUnread = (unreadMap?.get(myHardwareId) as? Long)?.toInt() ?: 0
 
@@ -254,7 +253,7 @@ fun ChatListScreen(
                                     Icon(Icons.Default.Person, null, tint = Color.White)
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
-                                
+
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -263,9 +262,9 @@ fun ChatListScreen(
                                         Text(chat.otherUserName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                         Text(formatTime(chat.lastTimestamp), color = Color.Gray, fontSize = 12.sp)
                                     }
-                                    
+
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -280,7 +279,7 @@ fun ChatListScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        
+
                                         if (chat.unreadCount > 0) {
                                             Box(
                                                 modifier = Modifier
@@ -362,7 +361,7 @@ fun ChatRoomScreen(
             items(messages) { message ->
                 val isMine = message.senderId == myHardwareId
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
-                val bubbleColor = if (isMine) Color.Black else Color(0xFF2A1544) 
+                val bubbleColor = if (isMine) Color.Black else Color(0xFF2A1544)
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
 
                 Column(
@@ -413,13 +412,13 @@ fun ChatRoomScreen(
                             "senderNickname" to myNickname,
                             "timestamp" to System.currentTimeMillis()
                         )
-                        
+
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
-                        
+
                         db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc: DocumentSnapshot ->
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
-                            
+
                             if (otherId != null) {
                                 val updates = hashMapOf<String, Any>(
                                     "lastMessage" to inputText,
@@ -447,4 +446,12 @@ fun SearchUserDialog(
     onDismiss: () -> Unit,
     onUserFound: (String, String, String) -> Unit
 ) {
-    val db = reme
+    val db = remember { FirebaseFirestore.getInstance() }
+    var searchId by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Найти пользователя", color = Color.White) },
+        text = {
+            Column 
