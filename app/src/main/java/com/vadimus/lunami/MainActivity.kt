@@ -38,7 +38,6 @@ import com.google.firebase.firestore.QuerySnapshot
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- КЛАССЫ ДАННЫХ ---
 data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
@@ -55,7 +54,6 @@ data class ChatItem(
     val unreadCount: Int = 0
 )
 
-// --- ГЛАВНАЯ АКТИВНОСТЬ ---
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +76,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// --- НАВИГАЦИЯ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainApp() {
@@ -161,7 +158,6 @@ fun MainApp() {
     }
 }
 
-// --- ЭКРАН СПИСКА ЧАТОВ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatListScreen(
@@ -327,7 +323,6 @@ fun ChatListScreen(
     }
 }
 
-// --- ЭКРАН ЛИЧНОГО ЧАТА ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
@@ -453,4 +448,7 @@ fun ChatRoomScreen(
                                 db.collection("chats").document(chatRoomId).update(updates)
                             }
                         }
-                        inp
+                        inputText = ""
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4
