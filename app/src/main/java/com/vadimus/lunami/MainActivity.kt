@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,13 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
-// КЛАСС СООБЩЕНИЯ (теперь он прямо здесь)
-data class ChatMessage(
-    val text: String = "",
-    val senderId: String = "",
-    val timestamp: Long = 0L
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +35,6 @@ class MainActivity : ComponentActivity() {
                     surface = Color(0xFF1E132B)
                 )
             ) {
-                // ГРАДИЕНТНЫЙ ФОН
                 val gradientBrush = Brush.verticalGradient(
                     colors = listOf(
                         Color.Black,
@@ -48,7 +42,6 @@ class MainActivity : ComponentActivity() {
                         Color(0xFF3A1C71)
                     )
                 )
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -69,9 +62,28 @@ fun ChatScreen() {
     val deviceAuth = remember { DeviceAuth(context) }
     
     val myHardwareId = remember { deviceAuth.getHardwareId() }
+    var myPublicId by remember { mutableStateOf("Загрузка...") }
+
+    // Состояние для открытия окна профиля
+    var showProfileDialog by remember { mutableStateOf(false) }
 
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
+
+    // Загружаем профиль при запуске
+    LaunchedEffect(Unit) {
+        db.collection("users").document(myHardwareId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    myPublicId = document.getString("publicId") ?: "Без ID"
+                } else {
+                    val newPrettyId = deviceAuth.generatePrettyId()
+                    val userData = hashMapOf("publicId" to newPrettyId, "isIdHidden" to false)
+                    db.collection("users").document(myHardwareId).set(userData)
+                    myPublicId = newPrettyId
+                }
+            }
+    }
 
     LaunchedEffect(Unit) {
         db.collection("messages")
@@ -89,18 +101,56 @@ fun ChatScreen() {
             }
     }
 
+    // ВСПЛЫВАЮЩЕЕ ОКНО ПРОФИЛЯ
+    if (showProfileDialog) {
+        AlertDialog(
+            onDismissRequest = { showProfileDialog = false },
+            title = { Text("Мой профиль", color = Color.White) },
+            text = { 
+                Column {
+                    Text("Ваш Lunami ID:", color = Color.Gray)
+                    Text(myPublicId, color = Color(0xFF9D4EDD), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showProfileDialog = false }) {
+                    Text("Закрыть", color = Color(0xFF9D4EDD))
+                }
+            },
+            containerColor = Color(0xFF1E132B)
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(
-            text = "Lunami Чат",
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        // ВЕРХНЯЯ ПАНЕЛЬ (Заголовок и кнопка профиля)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Lunami Чат",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            
+            // Кнопка открытия профиля
+            IconButton(onClick = { showProfileDialog = true }) {
+                Icon(
+                    imageVector = Icons.Default.AccountCircle,
+                    contentDescription = "Профиль",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -119,12 +169,20 @@ fun ChatScreen() {
                     RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
                 }
 
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp),
-                    contentAlignment = alignment
+                    horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                 ) {
+                    // Имя отправителя над пузырем (показываем "Вы" или ID собеседника)
+                    Text(
+                        text = if (isMine) "Вы" else (message.senderPublicId.ifEmpty { "Неизвестный" }),
+                        color = Color.Gray,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
+                    )
+                    
                     Card(
                         shape = shape,
                         colors = CardDefaults.cardColors(containerColor = bubbleColor),
@@ -169,6 +227,7 @@ fun ChatScreen() {
                         val messageData = hashMapOf(
                             "text" to inputText,
                             "senderId" to myHardwareId,
+                            "senderPublicId" to myPublicId,
                             "timestamp" to System.currentTimeMillis()
                         )
                         db.collection("messages").add(messageData)
