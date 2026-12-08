@@ -112,7 +112,7 @@ fun MainApp() {
             myPublicId = myPublicId,
             myNickname = myNickname,
             onDismiss = { showProfileDialog = false },
-            onSave = { newNick ->
+            onSave = { newNick: String ->
                 myNickname = newNick
                 showProfileDialog = false
             }
@@ -123,7 +123,7 @@ fun MainApp() {
         SearchUserDialog(
             myHardwareId = myHardwareId,
             onDismiss = { showSearchDialog = false },
-            onUserFound = { targetHardwareId, targetName, chatRoomId ->
+            onUserFound = { targetHardwareId: String, targetName: String, chatRoomId: String ->
                 currentChatId = chatRoomId
                 currentChatName = targetName
                 currentScreen = "chat"
@@ -141,7 +141,7 @@ fun MainApp() {
             myHardwareId = myHardwareId,
             onProfileClick = { showProfileDialog = true },
             onSearchClick = { showSearchDialog = true },
-            onChatClick = { chatId, chatName ->
+            onChatClick = { chatId: String, chatName: String ->
                 currentChatId = chatId
                 currentChatName = chatName
                 currentScreen = "chat"
@@ -153,7 +153,7 @@ fun MainApp() {
             chatRoomId = currentChatId,
             chatName = currentChatName,
             onBack = { currentScreen = "chats" },
-            onUserClick = { userId -> viewUserProfileId = userId }
+            onUserClick = { userId: String -> viewUserProfileId = userId }
         )
     }
 }
@@ -339,8 +339,8 @@ fun ChatRoomScreen(
 
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc: DocumentSnapshot ->
-            val unreadMap = doc.get("unreadCounts") as? Map<*, *> ?: return@addOnSuccessListener
-            if (unreadMap.containsKey(myHardwareId)) {
+            val unreadMap = doc.get("unreadCounts") as? Map<*, *>
+            if (unreadMap != null && unreadMap.containsKey(myHardwareId)) {
                 db.collection("chats").document(chatRoomId)
                     .update("unreadCounts.$myHardwareId", 0L)
             }
@@ -451,4 +451,4 @@ fun ChatRoomScreen(
                         inputText = ""
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4
+                colors = ButtonDefaul
