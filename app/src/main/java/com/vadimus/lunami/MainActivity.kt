@@ -38,6 +38,7 @@ import com.google.firebase.firestore.QuerySnapshot
 import java.text.SimpleDateFormat
 import java.util.*
 
+// Классы данных
 data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
@@ -209,7 +210,10 @@ fun ChatListScreen(
                 containerColor = Color(0xFF9D4EDD),
                 contentColor = Color.White
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Новый чат")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Новый чат"
+                )
             }
         },
         containerColor = Color.Transparent
@@ -222,7 +226,12 @@ fun ChatListScreen(
             ) {
                 Text("Lunami", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onProfileClick) {
-                    Icon(Icons.Default.AccountCircle, "Профиль", tint = Color.White, modifier = Modifier.size(36.dp))
+                    Icon(
+                        imageVector = Icons.Default.AccountCircle,
+                        contentDescription = "Профиль",
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
                 }
             }
 
@@ -250,7 +259,11 @@ fun ChatListScreen(
                                     modifier = Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF3A1C71)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Default.Person, null, tint = Color.White)
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = Color.White
+                                    )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -352,7 +365,11 @@ fun ChatRoomScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = Color.White
+                )
             }
             Text(text = chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
@@ -434,24 +451,4 @@ fun ChatRoomScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4EDD))
             ) {
-                Text("Отправить", color = Color.White)
-            }
-        }
-    }
-}
-
-@Composable
-fun SearchUserDialog(
-    myHardwareId: String,
-    onDismiss: () -> Unit,
-    onUserFound: (String, String, String) -> Unit
-) {
-    val db = remember { FirebaseFirestore.getInstance() }
-    var searchId by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Найти пользователя", color = Color.White) },
-        text = {
-            Column 
+    
