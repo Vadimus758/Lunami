@@ -24,6 +24,14 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
+// ВСТРОЕННЫЙ КЛАСС СООБЩЕНИЯ
+data class ChatMessage(
+    val text: String = "",
+    val senderId: String = "",
+    val senderPublicId: String = "",
+    val timestamp: Long = 0L
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,14 +71,11 @@ fun ChatScreen() {
     
     val myHardwareId = remember { deviceAuth.getHardwareId() }
     var myPublicId by remember { mutableStateOf("Загрузка...") }
-
-    // Состояние для открытия окна профиля
     var showProfileDialog by remember { mutableStateOf(false) }
 
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
-    // Загружаем профиль при запуске
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get()
             .addOnSuccessListener { document ->
@@ -101,7 +106,6 @@ fun ChatScreen() {
             }
     }
 
-    // ВСПЛЫВАЮЩЕЕ ОКНО ПРОФИЛЯ
     if (showProfileDialog) {
         AlertDialog(
             onDismissRequest = { showProfileDialog = false },
@@ -126,7 +130,6 @@ fun ChatScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // ВЕРХНЯЯ ПАНЕЛЬ (Заголовок и кнопка профиля)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,7 +144,6 @@ fun ChatScreen() {
                 fontWeight = FontWeight.Bold
             )
             
-            // Кнопка открытия профиля
             IconButton(onClick = { showProfileDialog = true }) {
                 Icon(
                     imageVector = Icons.Default.AccountCircle,
@@ -175,7 +177,6 @@ fun ChatScreen() {
                         .padding(vertical = 4.dp),
                     horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                 ) {
-                    // Имя отправителя над пузырем (показываем "Вы" или ID собеседника)
                     Text(
                         text = if (isMine) "Вы" else (message.senderPublicId.ifEmpty { "Неизвестный" }),
                         color = Color.Gray,
