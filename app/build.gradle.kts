@@ -19,7 +19,7 @@ android {
         compose = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.3" // Совместимо с Kotlin 1.9.20
+        kotlinCompilerExtensionVersion = "1.5.14" // Совместимо с Kotlin 1.9.20
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
