@@ -30,9 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -97,7 +99,7 @@ fun MainApp() {
 
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get()
-            .addOnSuccessListener { document ->
+            .addOnSuccessListener { document: DocumentSnapshot ->
                 if (document.exists()) {
                     myPublicId = document.getString("publicId") ?: "Без ID"
                     myNickname = document.getString("nickname") ?: "@user"
@@ -154,7 +156,6 @@ fun MainApp() {
     }
 }
 
-// --- ЭКРАН 1: СПИСОК ЧАТОВ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatListScreen(
@@ -175,10 +176,10 @@ fun ChatListScreen(
     LaunchedEffect(myHardwareId) {
         db.collection("chats")
             .whereArrayContains("participants", myHardwareId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
                 if (error == null && snapshot != null) {
                     chatList.clear()
-                    for (doc in snapshot.documents) {
+                    for (doc: DocumentSnapshot in snapshot.documents) {
                         val participants = doc.get("participants") as? List<*>
                         val otherId = participants?.find { it != myHardwareId } as? String
                         
@@ -190,7 +191,7 @@ fun ChatListScreen(
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
                             val myUnread = (unreadMap?.get(myHardwareId) as? Long)?.toInt() ?: 0
 
-                            db.collection("users").document(otherId).get().addOnSuccessListener { userDoc ->
+                            db.collection("users").document(otherId).get().addOnSuccessListener { userDoc: DocumentSnapshot ->
                                 val name = userDoc.getString("nickname") ?: "Неизвестный"
                                 chatList.removeAll { it.chatId == doc.id }
                                 chatList.add(ChatItem(doc.id, name, lastMsg, lastSender, lastTime, myUnread))
@@ -308,7 +309,6 @@ fun ChatListScreen(
     }
 }
 
-// --- ЭКРАН 2: ЛИЧНЫЙ ЧАТ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
@@ -323,13 +323,12 @@ fun ChatRoomScreen(
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
-    // Сброс счетчика непрочитанных при входе
     LaunchedEffect(chatRoomId) {
-        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc ->
+        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc: DocumentSnapshot ->
             val unreadMap = doc.get("unreadCounts") as? Map<*, *> ?: return@addOnSuccessListener
             if (unreadMap.containsKey(myHardwareId)) {
                 db.collection("chats").document(chatRoomId)
-                    .update("unreadCounts.$myHardwareId", 0) 
+                    .update("unreadCounts.$myHardwareId", 0L)
             }
         }
     }
@@ -337,10 +336,10 @@ fun ChatRoomScreen(
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
                 if (error == null && snapshot != null) {
                     messages.clear()
-                    for (document in snapshot.documents) {
+                    for (document: DocumentSnapshot in snapshot.documents) {
                         val msg = document.toObject(ChatMessage::class.java)
                         if (msg != null) messages.add(msg)
                     }
@@ -415,11 +414,9 @@ fun ChatRoomScreen(
                             "timestamp" to System.currentTimeMillis()
                         )
                         
-                        // 1. Сохраняем сообщение
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
                         
-                        // 2. Обновляем карточку чата (используем FieldValue.increment)
-                        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc ->
+                        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc: DocumentSnapshot ->
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
                             
@@ -428,7 +425,7 @@ fun ChatRoomScreen(
                                     "lastMessage" to inputText,
                                     "lastSenderName" to "Вы",
                                     "lastTimestamp" to System.currentTimeMillis(),
-                                    "unreadCounts.$otherId" to FieldValue.increment(1) // Увеличиваем счетчик на 1
+                                    "unreadCounts.$otherId" to FieldValue.increment(1)
                                 )
                                 db.collection("chats").document(chatRoomId).update(updates)
                             }
@@ -444,11 +441,10 @@ fun ChatRoomScreen(
     }
 }
 
-// --- ОСТАЛЬНЫЕ ФУНКЦИИ (Поиск, Профили) ---
 @Composable
 fun SearchUserDialog(
     myHardwareId: String,
     onDismiss: () -> Unit,
     onUserFound: (String, String, String) -> Unit
 ) {
-    val db = remember { FirebaseFirestore.getInstance() }
+    val db = reme
