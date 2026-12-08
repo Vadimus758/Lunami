@@ -3,13 +3,17 @@ package com.vadimus.lunami
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -25,11 +29,24 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF9D4EDD),
-                    background = Color(0xFF0F0B15),
+                    background = Color.Black,
                     surface = Color(0xFF1E132B)
                 )
             ) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                // ГРАДИЕНТНЫЙ ФОН
+                val gradientBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Black,        // Верх - черный
+                        Color(0xFF1A0B2E),  // Середина - очень темный фиолетовый
+                        Color(0xFF3A1C71)   // Низ - фиолетовый
+                    )
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(gradientBrush)
+                ) {
                     ChatScreen()
                 }
             }
@@ -44,38 +61,11 @@ fun ChatScreen() {
     val db = remember { FirebaseFirestore.getInstance() }
     val deviceAuth = remember { DeviceAuth(context) }
     
-    // Секретный ID железа
-    val hardwareId = remember { deviceAuth.getHardwareId() }
-    
-    // Состояние для нашего красивого ID
-    var publicId by remember { mutableStateOf("Загрузка...") }
+    val myHardwareId = remember { deviceAuth.getHardwareId() }
 
-    val messages = remember { mutableStateListOf<String>() }
+    val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
-    // ПРИ ПЕРВОМ ЗАПУСКЕ: Проверяем или создаем профиль в базе
-    LaunchedEffect(Unit) {
-        db.collection("users").document(hardwareId).get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    // Пользователь уже есть, берем его ID
-                    publicId = document.getString("publicId") ?: "Ошибка ID"
-                } else {
-                    // Новый пользователь, создаем ему профиль
-                    val newPrettyId = deviceAuth.generatePrettyId()
-                    val userData = hashMapOf(
-                        "publicId" to newPrettyId,
-                        "isIdHidden" to false // По умолчанию ID виден
-                    )
-                    db.collection("users").document(hardwareId).set(userData)
-                        .addOnSuccessListener {
-                            publicId = newPrettyId
-                        }
-                }
-            }
-    }
-
-    // Слушаем сообщения
     LaunchedEffect(Unit) {
         db.collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -83,9 +73,9 @@ fun ChatScreen() {
                 if (error == null && snapshot != null) {
                     messages.clear()
                     for (document in snapshot.documents) {
-                        val text = document.getString("text")
-                        if (text != null) {
-                            messages.add(text)
+                        val msg = document.toObject(ChatMessage::class.java)
+                        if (msg != null) {
+                            messages.add(msg)
                         }
                     }
                 }
@@ -97,11 +87,10 @@ fun ChatScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // ВЕРХНЯЯ ПАНЕЛЬ
         Text(
-            text = "Мой Lunami ID: $publicId",
-            color = Color(0xFF9D4EDD),
-            fontSize = 18.sp,
+            text = "Lunami Чат",
+            color = Color.White,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
@@ -112,15 +101,36 @@ fun ChatScreen() {
                 .fillMaxWidth()
         ) {
             items(messages) { message ->
-                Card(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                val isMine = message.senderId == myHardwareId
+                
+                val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
+                // Твои сообщения - черные, собеседника - темно-фиолетовые
+                val bubbleColor = if (isMine) Color.Black else Color(0xFF2A1544) 
+                
+                val shape = if (isMine) {
+                    RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
+                } else {
+                    RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    contentAlignment = alignment
                 ) {
-                    Text(
-                        text = message,
-                        modifier = Modifier.padding(12.dp),
-                        color = Color.White
-                    )
+                    Card(
+                        shape = shape,
+                        colors = CardDefaults.cardColors(containerColor = bubbleColor),
+                        border = BorderStroke(1.dp, Color.White), // БЕЛАЯ ОКАНТОВКА
+                        modifier = Modifier.widthIn(max = 280.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            modifier = Modifier.padding(12.dp),
+                            color = Color.White
+                        )
+                    }
                 }
             }
         }
@@ -138,8 +148,10 @@ fun ChatScreen() {
                 placeholder = { Text("Сообщение...", color = Color.Gray) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color.Gray
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color(0xFF9D4EDD),
+                    focusedContainerColor = Color.Black.copy(alpha = 0.5f),
+                    unfocusedContainerColor = Color.Black.copy(alpha = 0.5f)
                 )
             )
             
@@ -150,14 +162,14 @@ fun ChatScreen() {
                     if (inputText.isNotBlank()) {
                         val messageData = hashMapOf(
                             "text" to inputText,
-                            "senderPublicId" to publicId, // Теперь отправляем красивый ID
+                            "senderId" to myHardwareId,
                             "timestamp" to System.currentTimeMillis()
                         )
                         db.collection("messages").add(messageData)
                         inputText = ""
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4EDD))
             ) {
                 Text("Отправить", color = Color.White)
             }
