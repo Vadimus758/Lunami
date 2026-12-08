@@ -8,13 +8,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -24,10 +29,11 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
+// Обновленный класс сообщения (используем никнейм)
 data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
-    val senderPublicId: String = "",
+    val senderNickname: String = "",
     val timestamp: Long = 0L
 )
 
@@ -61,30 +67,45 @@ fun ChatScreen() {
     val deviceAuth = remember { DeviceAuth(context) }
     
     val myHardwareId = remember { deviceAuth.getHardwareId() }
-    var myPublicId by remember { mutableStateOf("Загрузка...") }
-    var showProfileDialog by remember { mutableStateOf(false) }
     
-    // Состояния для изменения ID
-    var isEditingId by remember { mutableStateOf(false) }
-    var newIdInput by remember { mutableStateOf("") }
+    // Состояния профиля
+    var myPublicId by remember { mutableStateOf("Загрузка...") }
+    var myNickname by remember { mutableStateOf("@user") }
+    var myRealName by remember { mutableStateOf("Имя не указано") }
+    var myBio by remember { mutableStateOf("") }
+    
+    var showProfileDialog by remember { mutableStateOf(false) }
 
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
+    // Загружаем данные профиля
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get()
             .addOnSuccessListener { document ->
                 if (document.exists()) {
                     myPublicId = document.getString("publicId") ?: "Без ID"
+                    myNickname = document.getString("nickname") ?: "@user"
+                    myRealName = document.getString("realName") ?: "Имя не указано"
+                    myBio = document.getString("bio") ?: ""
                 } else {
                     val newPrettyId = deviceAuth.generatePrettyId()
-                    val userData = hashMapOf("publicId" to newPrettyId, "isIdHidden" to false)
+                    val defaultNickname = "@user_${newPrettyId.take(4)}"
+                    val userData = hashMapOf(
+                        "publicId" to newPrettyId,
+                        "nickname" to defaultNickname,
+                        "realName" to "",
+                        "bio" to ""
+                    )
                     db.collection("users").document(myHardwareId).set(userData)
                     myPublicId = newPrettyId
+                    myNickname = defaultNickname
+                    myRealName = ""
                 }
             }
     }
 
+    // Слушаем сообщения
     LaunchedEffect(Unit) {
         db.collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -99,77 +120,108 @@ fun ChatScreen() {
             }
     }
 
+    // ОКНО ПРОФИЛЯ (Большое и красивое)
     if (showProfileDialog) {
+        var editNickname by remember { mutableStateOf(myNickname) }
+        var editRealName by remember { mutableStateOf(myRealName) }
+        var editBio by remember { mutableStateOf(myBio) }
+
         AlertDialog(
-            onDismissRequest = { 
-                showProfileDialog = false 
-                isEditingId = false // Сбрасываем режим редактирования при закрытии
+            onDismissRequest = { showProfileDialog = false },
+            title = { 
+                Text("Мой профиль", color = Color.White, fontWeight = FontWeight.Bold) 
             },
-            title = { Text("Мой профиль", color = Color.White) },
             text = { 
-                Column {
-                    if (isEditingId) {
-                        // РЕЖИМ РЕДАКТИРОВАНИЯ
-                        Text("Введите новый ID:", color = Color.Gray)
-                        OutlinedTextField(
-                            value = newIdInput,
-                            onValueChange = { newIdInput = it },
-                            placeholder = { Text("Например, 1111-1111") },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF9D4EDD),
-                                unfocusedBorderColor = Color.Gray
-                            )
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // АВАТАРКА (Пока иконка, позже сделаем загрузку фото)
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF3A1C71)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Person, 
+                            contentDescription = "Аватар", 
+                            tint = Color.White,
+                            modifier = Modifier.size(60.dp)
                         )
-                    } else {
-                        // РЕЖИМ ПРОСМОТРА
-                        Text("Ваш Lunami ID:", color = Color.Gray)
-                        Text(myPublicId, color = Color(0xFF9D4EDD), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        
-                        Spacer(modifier = Modifier.height(16.dp))
-                        
-                        TextButton(onClick = { 
-                            newIdInput = myPublicId
-                            isEditingId = true 
-                        }) {
-                            Text("Изменить ID (Premium)", color = Color.White)
-                        }
                     }
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // ПРИВАТНЫЕ ДАННЫЕ (Видны только тут)
+                    Text("Ваше Имя и Фамилия (видно только вам):", color = Color.Gray, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = editRealName,
+                        onValueChange = { editRealName = it },
+                        label = { Text("Имя и Фамилия") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // ПУБЛИЧНЫЙ НИКНЕЙМ
+                    Text("Публичный никнейм (видят все):", color = Color.Gray, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = editNickname,
+                        onValueChange = { editNickname = it },
+                        label = { Text("Никнейм") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // О СЕБЕ
+                    OutlinedTextField(
+                        value = editBio,
+                        onValueChange = { editBio = it },
+                        label = { Text("О себе") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Ваш ID: $myPublicId", color = Color(0xFF9D4EDD), fontSize = 14.sp)
                 }
             },
             confirmButton = {
-                if (isEditingId) {
-                    TextButton(onClick = {
-                        if (newIdInput.isNotBlank()) {
-                            // Сохраняем новый ID в Firebase
-                            db.collection("users").document(myHardwareId)
-                                .update("publicId", newIdInput)
-                                .addOnSuccessListener {
-                                    myPublicId = newIdInput
-                                    isEditingId = false
-                                    showProfileDialog = false
-                                }
+                TextButton(onClick = {
+                    // Сохраняем ВСЕ данные в Firebase
+                    db.collection("users").document(myHardwareId)
+                        .update(mapOf(
+                            "nickname" to editNickname, 
+                            "realName" to editRealName,
+                            "bio" to editBio
+                        ))
+                        .addOnSuccessListener {
+                            myNickname = editNickname
+                            myRealName = editRealName
+                            myBio = editBio
+                            showProfileDialog = false
                         }
-                    }) {
-                        Text("Сохранить", color = Color(0xFF9D4EDD))
-                    }
-                } else {
-                    TextButton(onClick = { showProfileDialog = false }) {
-                        Text("Закрыть", color = Color(0xFF9D4EDD))
-                    }
+                }) {
+                    Text("Сохранить", color = Color(0xFF9D4EDD))
                 }
             },
             dismissButton = {
-                if (isEditingId) {
-                    TextButton(onClick = { isEditingId = false }) {
-                        Text("Отмена", color = Color.Gray)
-                    }
+                TextButton(onClick = { showProfileDialog = false }) {
+                    Text("Отмена", color = Color.Gray)
                 }
             },
             containerColor = Color(0xFF1E132B)
         )
     }
 
+    // ГЛАВНЫЙ ЭКРАН
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -193,8 +245,9 @@ fun ChatScreen() {
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                 ) {
+                    // Показываем НИКНЕЙМ отправителя
                     Text(
-                        text = if (isMine) "Вы" else (message.senderPublicId.ifEmpty { "Неизвестный" }),
+                        text = if (isMine) "Вы" else message.senderNickname.ifEmpty { "Неизвестный" },
                         color = Color.Gray,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
@@ -232,7 +285,7 @@ fun ChatScreen() {
                         val messageData = hashMapOf(
                             "text" to inputText,
                             "senderId" to myHardwareId,
-                            "senderPublicId" to myPublicId,
+                            "senderNickname" to myNickname, // Отправляем никнейм
                             "timestamp" to System.currentTimeMillis()
                         )
                         db.collection("messages").add(messageData)
