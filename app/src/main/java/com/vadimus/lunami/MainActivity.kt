@@ -11,7 +11,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
@@ -19,7 +22,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // Наша фиолетовая тёмная тема
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF9D4EDD),
@@ -38,12 +40,13 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen() {
-    // Подключаемся к базе данных Firebase
+    val context = LocalContext.current
+    val myId = remember { DeviceAuth(context).getUserId() } // Получаем наш "железный" ID
+    
     val db = remember { FirebaseFirestore.getInstance() }
     val messages = remember { mutableStateListOf<String>() }
     var inputText by remember { mutableStateOf("") }
 
-    // Слушаем изменения в базе данных в реальном времени
     LaunchedEffect(Unit) {
         db.collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -65,6 +68,15 @@ fun ChatScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        // ВЕРХНЯЯ ПАНЕЛЬ: Показываем наш ID
+        Text(
+            text = "Мой ID: $myId",
+            color = Color(0xFF9D4EDD),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -107,9 +119,9 @@ fun ChatScreen() {
             Button(
                 onClick = {
                     if (inputText.isNotBlank()) {
-                        // Отправляем сообщение в облако Firebase
                         val messageData = hashMapOf(
                             "text" to inputText,
+                            "senderId" to myId, // Отправляем ID вместе с сообщением
                             "timestamp" to System.currentTimeMillis()
                         )
                         db.collection("messages").add(messageData)
