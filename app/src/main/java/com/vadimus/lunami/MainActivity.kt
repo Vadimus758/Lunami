@@ -41,12 +41,41 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ChatScreen() {
     val context = LocalContext.current
-    val myId = remember { DeviceAuth(context).getUserId() } // Получаем наш "железный" ID
-    
     val db = remember { FirebaseFirestore.getInstance() }
+    val deviceAuth = remember { DeviceAuth(context) }
+    
+    // Секретный ID железа
+    val hardwareId = remember { deviceAuth.getHardwareId() }
+    
+    // Состояние для нашего красивого ID
+    var publicId by remember { mutableStateOf("Загрузка...") }
+
     val messages = remember { mutableStateListOf<String>() }
     var inputText by remember { mutableStateOf("") }
 
+    // ПРИ ПЕРВОМ ЗАПУСКЕ: Проверяем или создаем профиль в базе
+    LaunchedEffect(Unit) {
+        db.collection("users").document(hardwareId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    // Пользователь уже есть, берем его ID
+                    publicId = document.getString("publicId") ?: "Ошибка ID"
+                } else {
+                    // Новый пользователь, создаем ему профиль
+                    val newPrettyId = deviceAuth.generatePrettyId()
+                    val userData = hashMapOf(
+                        "publicId" to newPrettyId,
+                        "isIdHidden" to false // По умолчанию ID виден
+                    )
+                    db.collection("users").document(hardwareId).set(userData)
+                        .addOnSuccessListener {
+                            publicId = newPrettyId
+                        }
+                }
+            }
+    }
+
+    // Слушаем сообщения
     LaunchedEffect(Unit) {
         db.collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -68,11 +97,11 @@ fun ChatScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // ВЕРХНЯЯ ПАНЕЛЬ: Показываем наш ID
+        // ВЕРХНЯЯ ПАНЕЛЬ
         Text(
-            text = "Мой ID: $myId",
+            text = "Мой Lunami ID: $publicId",
             color = Color(0xFF9D4EDD),
-            fontSize = 14.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
@@ -121,7 +150,7 @@ fun ChatScreen() {
                     if (inputText.isNotBlank()) {
                         val messageData = hashMapOf(
                             "text" to inputText,
-                            "senderId" to myId, // Отправляем ID вместе с сообщением
+                            "senderPublicId" to publicId, // Теперь отправляем красивый ID
                             "timestamp" to System.currentTimeMillis()
                         )
                         db.collection("messages").add(messageData)
