@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import java.text.SimpleDateFormat
@@ -153,7 +154,7 @@ fun MainApp() {
     }
 }
 
-// --- ЭКРАН 1: СПИСОК ЧАТОВ (Теперь с последним сообщением и непрочитанными) ---
+// --- ЭКРАН 1: СПИСОК ЧАТОВ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatListScreen(
@@ -165,7 +166,6 @@ fun ChatListScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val chatList = remember { mutableStateListOf<ChatItem>() }
 
-    // Функция для красивого времени (ЧЧ:ММ)
     fun formatTime(timestamp: Long): String {
         if (timestamp == 0L) return ""
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -175,7 +175,6 @@ fun ChatListScreen(
     LaunchedEffect(myHardwareId) {
         db.collection("chats")
             .whereArrayContains("participants", myHardwareId)
-            .orderBy("lastTimestamp", Query.Direction.DESCENDING) // Сортируем по времени
             .addSnapshotListener { snapshot, error ->
                 if (error == null && snapshot != null) {
                     chatList.clear()
@@ -188,16 +187,14 @@ fun ChatListScreen(
                             val lastSender = doc.getString("lastSenderName") ?: ""
                             val lastTime = doc.getLong("lastTimestamp") ?: 0L
                             
-                            // Получаем счетчик непрочитанных для МЕНЯ
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
                             val myUnread = (unreadMap?.get(myHardwareId) as? Long)?.toInt() ?: 0
 
-                            // Загружаем никнейм собеседника
                             db.collection("users").document(otherId).get().addOnSuccessListener { userDoc ->
                                 val name = userDoc.getString("nickname") ?: "Неизвестный"
                                 chatList.removeAll { it.chatId == doc.id }
                                 chatList.add(ChatItem(doc.id, name, lastMsg, lastSender, lastTime, myUnread))
-                                chatList.sortByDescending { it.lastTimestamp } // Сортируем после добавления
+                                chatList.sortByDescending { it.lastTimestamp }
                             }
                         }
                     }
@@ -236,7 +233,6 @@ fun ChatListScreen(
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(chatList) { chat ->
-                        // ЧЕРНЫЙ ФОН И ФИОЛЕТОВАЯ ОКАНТОВКА
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -250,7 +246,6 @@ fun ChatListScreen(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Аватарка
                                 Box(
                                     modifier = Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF3A1C71)),
                                     contentAlignment = Alignment.Center
@@ -259,7 +254,6 @@ fun ChatListScreen(
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 
-                                // Информация о чате
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -276,7 +270,6 @@ fun ChatListScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        // Последнее сообщение: кто написал и текст
                                         val prefix = if (chat.lastSenderName == "Вы") "Вы: " else "${chat.lastSenderName}: "
                                         Text(
                                             text = "$prefix${chat.lastMessage}",
@@ -287,7 +280,6 @@ fun ChatListScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         
-                                        // Кружок с непрочитанными
                                         if (chat.unreadCount > 0) {
                                             Box(
                                                 modifier = Modifier
@@ -331,13 +323,13 @@ fun ChatRoomScreen(
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
-    // При входе в чат сбрасываем счетчик непрочитанных для меня
+    // Сброс счетчика непрочитанных при входе
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc ->
             val unreadMap = doc.get("unreadCounts") as? Map<*, *> ?: return@addOnSuccessListener
             if (unreadMap.containsKey(myHardwareId)) {
                 db.collection("chats").document(chatRoomId)
-                    .update("unreadCounts.$myHardwareId", 0) // Сбрасываем в 0
+                    .update("unreadCounts.$myHardwareId", 0) 
             }
         }
     }
@@ -422,10 +414,11 @@ fun ChatRoomScreen(
                             "senderNickname" to myNickname,
                             "timestamp" to System.currentTimeMillis()
                         )
-                        // 1. Сохраняем само сообщение
+                        
+                        // 1. Сохраняем сообщение
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
                         
-                        // 2. Обновляем карточку чата (последнее сообщение и счетчик)
+                        // 2. Обновляем карточку чата (используем FieldValue.increment)
                         db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc ->
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
@@ -434,8 +427,28 @@ fun ChatRoomScreen(
                                 val updates = hashMapOf<String, Any>(
                                     "lastMessage" to inputText,
                                     "lastSenderName" to "Вы",
-                                    "lastTimestamp" to System.currentTimeMillis()
+                                    "lastTimestamp" to System.currentTimeMillis(),
+                                    "unreadCounts.$otherId" to FieldValue.increment(1) // Увеличиваем счетчик на 1
                                 )
-                                // Увеличиваем счетчик непрочитанных для собеседника
-                                db.runTransaction { transaction ->
-         
+                                db.collection("chats").document(chatRoomId).update(updates)
+                            }
+                        }
+                        inputText = ""
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4EDD))
+            ) {
+                Text("Отправить", color = Color.White)
+            }
+        }
+    }
+}
+
+// --- ОСТАЛЬНЫЕ ФУНКЦИИ (Поиск, Профили) ---
+@Composable
+fun SearchUserDialog(
+    myHardwareId: String,
+    onDismiss: () -> Unit,
+    onUserFound: (String, String, String) -> Unit
+) {
+    val db = remember { FirebaseFirestore.getInstance() }
