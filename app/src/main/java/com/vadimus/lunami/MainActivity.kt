@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -71,21 +70,19 @@ fun MainApp() {
     
     val myHardwareId = remember { deviceAuth.getHardwareId() }
     
-    // Данные моего профиля
     var myPublicId by remember { mutableStateOf("Загрузка...") }
     var myNickname by remember { mutableStateOf("@user") }
     
-    // Навигация: "chats" (список), "chat" (переписка), "profile"
     var currentScreen by remember { mutableStateOf("chats") }
-    
-    // Текущий собеседник (для личного чата)
     var currentChatId by remember { mutableStateOf("") }
     var currentChatName by remember { mutableStateOf("") }
 
     var showProfileDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
+    
+    // Состояние для просмотра ЧУЖОГО профиля
+    var viewUserProfileId by remember { mutableStateOf<String?>(null) }
 
-    // Загружаем мой профиль
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get()
             .addOnSuccessListener { document ->
@@ -96,14 +93,14 @@ fun MainApp() {
             }
     }
 
-    // --- ВСПЛЫВАЮЩИЕ ОКНА ---
+    // Окна
     if (showProfileDialog) {
         ProfileDialog(
             myHardwareId = myHardwareId,
             myPublicId = myPublicId,
             myNickname = myNickname,
             onDismiss = { showProfileDialog = false },
-            onSave = { newName, newNick -> 
+            onSave = { newNick -> 
                 myNickname = newNick
                 showProfileDialog = false 
             }
@@ -114,7 +111,6 @@ fun MainApp() {
         SearchUserDialog(
             onDismiss = { showSearchDialog = false },
             onUserFound = { targetId, targetName ->
-                // Создаем уникальный ID комнаты для двух пользователей
                 val chatRoomId = if (myPublicId < targetId) "${myPublicId}_$targetId" else "${targetId}_$myPublicId"
                 currentChatId = chatRoomId
                 currentChatName = targetName
@@ -123,41 +119,37 @@ fun MainApp() {
             }
         )
     }
+    
+    // Окно чужого профиля
+    if (viewUserProfileId != null) {
+        UserProfileDialog(
+            userId = viewUserProfileId!!,
+            onDismiss = { viewUserProfileId = null }
+        )
+    }
 
-    // --- ЭКРАНЫ ---
     when (currentScreen) {
         "chats" -> ChatListScreen(
-            myPublicId = myPublicId,
             onProfileClick = { showProfileDialog = true },
-            onSearchClick = { showSearchDialog = true },
-            onChatClick = { chatId, chatName ->
-                currentChatId = chatId
-                currentChatName = chatName
-                currentScreen = "chat"
-            }
+            onSearchClick = { showSearchDialog = true }
         )
         "chat" -> ChatRoomScreen(
             myHardwareId = myHardwareId,
             myNickname = myNickname,
             chatRoomId = currentChatId,
             chatName = currentChatName,
-            onBack = { currentScreen = "chats" }
+            onBack = { currentScreen = "chats" },
+            onUserClick = { userId -> viewUserProfileId = userId } // Клик по нику
         )
     }
 }
 
-// --- ЭКРАН 1: СПИСОК ЧАТОВ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatListScreen(
-    myPublicId: String,
     onProfileClick: () -> Unit,
-    onSearchClick: () -> Unit,
-    onChatClick: (String, String) -> Unit
+    onSearchClick: () -> Unit
 ) {
-    // В реальном приложении здесь мы бы грузили список чатов из базы.
-    // Пока сделаем заглушку "Нет чатов" и кнопку поиска.
-    
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(
@@ -170,9 +162,7 @@ fun ChatListScreen(
         },
         containerColor = Color.Transparent
     ) { paddingValues ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -183,7 +173,6 @@ fun ChatListScreen(
                     Icon(Icons.Default.AccountCircle, "Профиль", tint = Color.White, modifier = Modifier.size(36.dp))
                 }
             }
-            
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("У вас пока нет чатов.\nНажмите +, чтобы найти друга.", color = Color.Gray, fontSize = 16.sp)
             }
@@ -191,7 +180,6 @@ fun ChatListScreen(
     }
 }
 
-// --- ЭКРАН 2: ЛИЧНЫЙ ЧАТ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
@@ -199,13 +187,13 @@ fun ChatRoomScreen(
     myNickname: String,
     chatRoomId: String,
     chatName: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onUserClick: (String) -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
 
-    // Слушаем сообщения ТОЛЬКО из этой комнаты
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -221,7 +209,6 @@ fun ChatRoomScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        // Шапка чата
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -243,11 +230,16 @@ fun ChatRoomScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                 ) {
+                    // Никнейм кликабельный!
                     Text(
                         text = if (isMine) "Вы" else message.senderNickname,
                         color = Color.Gray,
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
+                        modifier = Modifier
+                            .padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
+                            .clickable { 
+                                if (!isMine) onUserClick(message.senderId) 
+                            }
                     )
                     Card(
                         shape = shape,
@@ -285,7 +277,6 @@ fun ChatRoomScreen(
                             "senderNickname" to myNickname,
                             "timestamp" to System.currentTimeMillis()
                         )
-                        // Сохраняем в подколлекцию конкретной комнаты!
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
                         inputText = ""
                     }
@@ -298,7 +289,57 @@ fun ChatRoomScreen(
     }
 }
 
-// --- ВСПЛЫВАЮЩЕЕ ОКНО ПОИСКА ПОЛЬЗОВАТЕЛЯ ---
+// --- ОКНО ЧУЖОГО ПРОФИЛЯ ---
+@Composable
+fun UserProfileDialog(userId: String, onDismiss: () -> Unit) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var name by remember { mutableStateOf("Загрузка...") }
+    var nickname by remember { mutableStateOf("") }
+    var bio by remember { mutableStateOf("") }
+    var publicId by remember { mutableStateOf("") }
+
+    LaunchedEffect(userId) {
+        db.collection("users").document(userId).get().addOnSuccessListener { doc ->
+            if (doc.exists()) {
+                // Теперь мы показываем ИМЯ, которое видно всем!
+                name = doc.getString("realName").takeIf { !it.isNullOrBlank() } ?: "Не указано"
+                nickname = doc.getString("nickname") ?: ""
+                bio = doc.getString("bio") ?: ""
+                publicId = doc.getString("publicId") ?: ""
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Профиль пользователя", color = Color.White) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier.size(80.dp).clip(CircleShape).background(Color(0xFF3A1C71)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(50.dp))
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(nickname, color = Color(0xFF9D4EDD), fontSize = 14.sp)
+                Text("ID: $publicId", color = Color.Gray, fontSize = 12.sp)
+                
+                if (bio.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(bio, color = Color.LightGray, fontSize = 14.sp)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Закрыть", color = Color(0xFF9D4EDD)) }
+        },
+        containerColor = Color(0xFF1E132B)
+    )
+}
+
 @Composable
 fun SearchUserDialog(
     onDismiss: () -> Unit,
@@ -313,8 +354,7 @@ fun SearchUserDialog(
         title = { Text("Найти пользователя", color = Color.White) },
         text = {
             Column {
-                Text("Введите ID друга (например, 1111-1111):", color = Color.Gray)
-                Spacer(modifier = Modifier.height(8.dp))
+                Text("Введите ID друга:", color = Color.Gray)
                 OutlinedTextField(
                     value = searchId,
                     onValueChange = { searchId = it },
@@ -322,55 +362,42 @@ fun SearchUserDialog(
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
                 )
-                if (errorMsg.isNotEmpty()) {
-                    Text(errorMsg, color = Color.Red, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                }
+                if (errorMsg.isNotEmpty()) Text(errorMsg, color = Color.Red, fontSize = 12.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 if (searchId.isNotBlank()) {
-                    // Ищем в базе пользователя с таким publicId
                     db.collection("users").whereEqualTo("publicId", searchId.trim()).get()
                         .addOnSuccessListener { result ->
                             if (!result.isEmpty) {
                                 val doc = result.documents[0]
-                                val targetHardwareId = doc.id // Секретный ID
-                                val targetNickname = doc.getString("nickname") ?: searchId
-                                onUserFound(targetHardwareId, targetNickname)
+                                onUserFound(doc.id, doc.getString("nickname") ?: searchId)
                             } else {
                                 errorMsg = "Пользователь не найден"
                             }
                         }
                 }
-            }) {
-                Text("Найти", color = Color(0xFF9D4EDD))
-            }
+            }) { Text("Найти", color = Color(0xFF9D4EDD)) }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена", color = Color.Gray)
-            }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = Color.Gray) } },
         containerColor = Color(0xFF1E132B)
     )
 }
 
-// --- ВСПЛЫВАЮЩЕЕ ОКНО ПРОФИЛЯ (Сохранено с прошлого шага) ---
 @Composable
 fun ProfileDialog(
     myHardwareId: String,
     myPublicId: String,
     myNickname: String,
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String) -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
     var editNickname by remember { mutableStateOf(myNickname) }
     var editRealName by remember { mutableStateOf("") }
     var editBio by remember { mutableStateOf("") }
 
-    // Загружаем актуальные данные при открытии
     LaunchedEffect(Unit) {
         db.collection("users").document(myHardwareId).get().addOnSuccessListener {
             editRealName = it.getString("realName") ?: ""
@@ -380,39 +407,25 @@ fun ProfileDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Мой профиль", color = Color.White, fontWeight = FontWeight.Bold) },
+        title = { Text("Мой профиль", color = Color.White) },
         text = { 
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier.size(100.dp).clip(CircleShape).background(Color(0xFF3A1C71)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Person, "Аватар", tint = Color.White, modifier = Modifier.size(60.dp))
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("Ваше Имя и Фамилия (видно только вам):", color = Color.Gray, fontSize = 12.sp)
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text("Имя и Фамилия (видят все):", color = Color.Gray, fontSize = 12.sp)
                 OutlinedTextField(
                     value = editRealName,
                     onValueChange = { editRealName = it },
                     label = { Text("Имя и Фамилия") },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
                 )
                 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text("Публичный никнейм (видят все):", color = Color.Gray, fontSize = 12.sp)
+                Text("Никнейм (виден в чате):", color = Color.Gray, fontSize = 12.sp)
                 OutlinedTextField(
                     value = editNickname,
                     onValueChange = { editNickname = it },
                     label = { Text("Никнейм") },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9D4EDD))
                 )
@@ -435,14 +448,10 @@ fun ProfileDialog(
             TextButton(onClick = {
                 db.collection("users").document(myHardwareId)
                     .update(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio))
-                    .addOnSuccessListener { onSave(editRealName, editNickname) }
-            }) {
-                Text("Сохранить", color = Color(0xFF9D4EDD))
-            }
+                    .addOnSuccessListener { onSave(editNickname) }
+            }) { Text("Сохранить", color = Color(0xFF9D4EDD)) }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена", color = Color.Gray) }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = Color.Gray) } },
         containerColor = Color(0xFF1E132B)
     )
 }
