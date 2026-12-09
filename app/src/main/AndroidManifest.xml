@@ -23,7 +23,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Блокируем горизонтальный режим для экрана сканера -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="portrait"
