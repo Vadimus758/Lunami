@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -166,10 +167,11 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
     val db = remember { FirebaseFirestore.getInstance() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    // 1. Слушаем инфу о чате (время прочтения собеседника)
+    // Слушаем время прочтения собеседником
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
             if (error == null && doc != null && doc.exists()) {
@@ -178,6 +180,8 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                 if (otherId != null) {
                     val readMap = doc.get("lastReadTime") as? Map<*, *>
                     val rawReadTime = readMap?.get(otherId)
+                    
+                    // Надежный парсинг времени
                     otherLastReadTime = when (rawReadTime) {
                         is Long -> rawReadTime
                         is Double -> rawReadTime.toLong()
@@ -190,7 +194,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
         }
     }
 
-    // 2. Слушаем сообщения и отмечаем свои как прочитанные
+    // Слушаем сообщения и скроллим вниз
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -201,7 +205,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                         val msg = doc.toObject(ChatMessage::class.java)
                         if (msg != null) messages.add(msg)
                     }
-                    // Отмечаем, что я прочитал
+                    // Отмечаем прочтение
                     db.collection("chats").document(chatRoomId).set(
                         mapOf("lastReadTime.$myHardwareId" to System.currentTimeMillis(),
                               "unreadCounts.$myHardwareId" to 0L),
@@ -211,13 +215,23 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Автоскролл вниз при новом сообщении
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    // imePadding() поднимает контент над клавиатурой
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        // Шапка (не уезжает)
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White) }
             Text(text = chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        // Лента сообщений
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
             itemsIndexed(messages) { index, message ->
                 val showDate = index == 0 || getFormattedDate(message.timestamp) != getFormattedDate(messages[index - 1].timestamp)
                 if (showDate) {
@@ -233,7 +247,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                 val bubbleColor = if (isMine) Raised else Panel
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
                 
-                // Логика двойной галочки
+                // Логика галочки: сообщение прочитано, если время прочтения больше или равно времени отправки
                 val isRead = isMine && otherLastReadTime > 0 && message.timestamp <= otherLastReadTime
 
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
@@ -251,7 +265,8 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             }
         }
         
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Поле ввода
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = inputText, onValueChange = { inputText = it }, modifier = Modifier.weight(1f),
                 placeholder = { Text("Сообщение...", color = Color.Gray) }, singleLine = true,
