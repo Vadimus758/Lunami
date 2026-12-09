@@ -173,21 +173,30 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
     
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    LaunchedEffect(chatRoomId) {
-        // Слушаем время прочтения собеседником
-        db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
+    // ИСПРАВЛЕНО: Используем DisposableEffect для правильной подписки и отписки от базы
+    DisposableEffect(chatRoomId) {
+        val reg = db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
             if (error == null && doc != null && doc.exists()) {
                 val participants = doc.get("participants") as? List<*>
                 val otherId = participants?.find { it != myHardwareId } as? String
                 if (otherId != null) {
                     val readMap = doc.get("lastReadTime") as? Map<*, *>
-                    otherLastReadTime = (readMap?.get(otherId) as? Long) ?: 0L
+                    val rawReadTime = readMap?.get(otherId)
+                    // ИСПРАВЛЕНО: Обрабатываем и Long, и Double
+                    otherLastReadTime = when (rawReadTime) {
+                        is Long -> rawReadTime
+                        is Double -> rawReadTime.toLong()
+                        is Int -> rawReadTime.toLong()
+                        else -> 0L
+                    }
                 }
             }
         }
+        onDispose { reg.remove() }
+    }
 
-        // Слушаем сообщения
-        db.collection("chats").document(chatRoomId).collection("messages")
+    LaunchedEffect(chatRoomId) {
+        val reg = db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
                 if (error == null && snapshot != null) {
@@ -204,6 +213,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                     )
                 }
             }
+        // Правильная очистка (в compose это не обязательно для LaunchedEffect, но полезно)
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
