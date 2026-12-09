@@ -64,8 +64,15 @@ fun ChatListScreen(
                             val lastSender = doc.getString("lastSenderName") ?: ""
                             val lastTime = doc.getLong("lastTimestamp") ?: 0L
                             
+                            // Безопасное чтение счетчика непрочитанных
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
-                            val myUnread = (unreadMap?.get(myHardwareId) as? Long)?.toInt() ?: 0
+                            val myUnreadRaw = unreadMap?.get(myHardwareId)
+                            val myUnread = when (myUnreadRaw) {
+                                is Long -> myUnreadRaw.toInt()
+                                is Double -> myUnreadRaw.toInt()
+                                is Int -> myUnreadRaw
+                                else -> 0
+                            }
 
                             db.collection("users").document(otherId).get().addOnSuccessListener { userDoc: DocumentSnapshot ->
                                 val name = userDoc.getString("nickname") ?: "Неизвестный"
@@ -160,15 +167,6 @@ fun ChatRoomScreen(
     var inputText by remember { mutableStateOf("") }
 
     LaunchedEffect(chatRoomId) {
-        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc: DocumentSnapshot ->
-            val unreadMap = doc.get("unreadCounts") as? Map<*, *>
-            if (unreadMap != null && unreadMap.containsKey(myHardwareId)) {
-                db.collection("chats").document(chatRoomId).update("unreadCounts.$myHardwareId", 0L)
-            }
-        }
-    }
-
-    LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
@@ -178,6 +176,8 @@ fun ChatRoomScreen(
                         val msg = document.toObject(ChatMessage::class.java)
                         if (msg != null) messages.add(msg)
                     }
+                    // Сбрасываем непрочитанные в 0, так как мы сейчас в чате
+                    db.collection("chats").document(chatRoomId).update("unreadCounts.$myHardwareId", 0L)
                 }
             }
     }
