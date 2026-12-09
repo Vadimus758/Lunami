@@ -15,8 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +39,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
+// --- КРАСИВЫЙ QR-КОД В ФОРМЕ ЛУНЫ ---
 @Composable
 fun MoonQrCode(text: String) {
     val bitmap = remember(text) {
@@ -57,9 +58,11 @@ fun MoonQrCode(text: String) {
         modifier = Modifier.size(280.dp).padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
+        // Светящийся полумесяц на фоне
         Canvas(modifier = Modifier.fillMaxSize()) {
             val crescentPath = Path().apply {
                 addOval(Rect(0f, 0f, size.width, size.height))
+                // Вырезаем кусок, чтобы получился месяц
                 addOval(Rect(size.width * 0.3f, -size.height * 0.2f, size.width * 1.3f, size.height * 0.8f))
             }
             drawPath(
@@ -69,6 +72,7 @@ fun MoonQrCode(text: String) {
             )
         }
         
+        // Сам QR-код
         Box(
             modifier = Modifier
                 .size(180.dp)
@@ -85,6 +89,7 @@ fun MoonQrCode(text: String) {
     }
 }
 
+// --- ЭКРАН МОЕГО ПРОФИЛЯ ---
 @Composable
 fun MyProfileScreen(
     myHardwareId: String, myPublicId: String, myNickname: String, myRealName: String, myBio: String,
@@ -94,6 +99,7 @@ fun MyProfileScreen(
     var editNickname by remember { mutableStateOf(myNickname) }
     var editRealName by remember { mutableStateOf(myRealName) }
     var editBio by remember { mutableStateOf(myBio) }
+    
     var showQrCode by remember { mutableStateOf(false) }
 
     if (showQrCode) {
@@ -160,6 +166,7 @@ fun MyProfileScreen(
     }
 }
 
+// --- ЭКРАН ПОИСКА ---
 @Composable
 fun SearchScreen(onUserClick: (String) -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
@@ -190,7 +197,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             
-            // Иконка заменена на CameraAlt (фотоаппарат), чтобы было понятно, что это сканер
+            // Иконка сканера заменена обратно на Search (лупу), так как CameraAlt нет в базовой библиотеке
             IconButton(
                 onClick = {
                     val options = ScanOptions()
@@ -202,7 +209,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                 },
                 modifier = Modifier.background(VioletColor, CircleShape).size(48.dp)
             ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = "Сканировать", tint = Color.White)
+                Icon(Icons.Default.Search, contentDescription = "Сканировать", tint = Color.White)
             }
         }
         
@@ -259,6 +266,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
     }
 }
 
+// --- ЭКРАН ЧУЖОГО ПРОФИЛЯ ---
 @Composable
 fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> Unit, onStartChat: (String, String) -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
