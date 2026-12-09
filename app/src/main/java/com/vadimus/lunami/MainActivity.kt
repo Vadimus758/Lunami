@@ -162,7 +162,6 @@ fun MainApp() {
                         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                     }
                 }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // ИСПОЛЬЗУЕМ НАШУ НОВУЮ ИКОНКУ L
                     LunveilQrIcon(modifier = Modifier.size(24.dp), color = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Сканировать QR", color = Color.White)
