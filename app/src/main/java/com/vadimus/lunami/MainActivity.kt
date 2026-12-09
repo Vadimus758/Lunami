@@ -24,7 +24,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
-// --- ЦВЕТА ИЗ ПРЕЗЕНТАЦИИ ---
 val Void = Color(0xFF090713)
 val Panel = Color(0xFF130E23)
 val Raised = Color(0xFF1D1533)
@@ -73,7 +72,6 @@ fun MainApp() {
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     
-    // Состояние для нижнего меню "Создать"
     var showCreateSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -93,7 +91,6 @@ fun MainApp() {
         }
     }
 
-    // --- ОКНО "СОЗДАТЬ" (BottomSheet) ---
     if (showCreateSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCreateSheet = false },
@@ -112,10 +109,11 @@ fun MainApp() {
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Новая группа (в разработке)", color = Color.Gray)
                 }
-                Row(modifier = Modifier.fillMaxWidth().clickable { showCreateSheet = false }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Теперь при нажатии переход в поиск для сканирования
+                Row(modifier = Modifier.fillMaxWidth().clickable { showCreateSheet = false; currentTab = "search" }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, null, tint = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
-                    Text("Сканировать QR (в разработке)", color = Color.Gray)
+                    Text("Сканировать QR", color = Color.White)
                 }
                 Spacer(modifier = Modifier.height(32.dp))
             }
@@ -177,10 +175,8 @@ fun MainApp() {
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
                     NavigationBarItem(icon = { Icon(Icons.Default.Email, null) }, label = { Text("Чаты") }, selected = currentTab == "chats", onClick = { currentTab = "chats" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    
                     NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Поиск") }, selected = currentTab == "search", onClick = { currentTab = "search" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
                     
-                    // Кнопка создания (теперь открывает меню)
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) }, 
                         label = { Text("Создать") }, 
@@ -190,7 +186,6 @@ fun MainApp() {
                     )
                     
                     NavigationBarItem(icon = { Icon(Icons.Default.Notifications, null) }, label = { Text("Активность") }, selected = currentTab == "activity", onClick = { currentTab = "activity" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    
                     NavigationBarItem(icon = { Icon(Icons.Default.AccountCircle, null) }, label = { Text("Профиль") }, selected = currentTab == "profile", onClick = { currentTab = "profile" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
                 }
             },
