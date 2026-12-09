@@ -45,7 +45,7 @@ data class ChatItem(
     val lastSenderName: String = "", 
     val lastTimestamp: Long = 0L, 
     val unreadCount: Int = 0,
-    val lastSenderId: String = "" // ДОБАВЛЕНО ПОЛЕ
+    val lastSenderId: String = ""
 )
 
 class MainActivity : ComponentActivity() {
@@ -162,7 +162,8 @@ fun MainApp() {
                         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                     }
                 }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, null, tint = Lilac)
+                    // ИСПОЛЬЗУЕМ НАШУ НОВУЮ ИКОНКУ L
+                    LunveilQrIcon(modifier = Modifier.size(24.dp), color = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Сканировать QR", color = Color.White)
                 }
