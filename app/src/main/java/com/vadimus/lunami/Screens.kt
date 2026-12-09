@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,8 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,32 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import java.text.SimpleDateFormat
 import java.util.*
+
+// --- КАСТОМНЫЕ ГАЛОЧКИ ---
+@Composable
+fun CheckMark(isRead: Boolean) {
+    val color = if (isRead) Color(0xFF46DCE6) else Color.Gray
+    Canvas(modifier = Modifier.size(16.dp)) {
+        val strokeWidth = size.width * 0.15f
+        // Первая галочка
+        val path1 = Path().apply {
+            moveTo(size.width * 0.1f, size.height * 0.5f)
+            lineTo(size.width * 0.3f, size.height * 0.8f)
+            lineTo(size.width * 0.7f, size.height * 0.2f)
+        }
+        drawPath(path1, color, style = Stroke(width = strokeWidth))
+        
+        // Вторая галочка (если прочитано)
+        if (isRead) {
+            val path2 = Path().apply {
+                moveTo(size.width * 0.4f, size.height * 0.5f)
+                lineTo(size.width * 0.6f, size.height * 0.8f)
+                lineTo(size.width * 1.0f, size.height * 0.2f)
+            }
+            drawPath(path2, color, style = Stroke(width = strokeWidth))
+        }
+    }
+}
 
 // Функция для красивой даты
 fun getFormattedDate(timestamp: Long): String {
@@ -144,11 +171,10 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
     
-    // Время, когда собеседник последний раз прочитал чат
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    // Слушаем сообщения и время прочтения
     LaunchedEffect(chatRoomId) {
+        // Слушаем время прочтения собеседником
         db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
             if (error == null && doc != null && doc.exists()) {
                 val participants = doc.get("participants") as? List<*>
@@ -160,6 +186,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             }
         }
 
+        // Слушаем сообщения
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
@@ -169,7 +196,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                         val msg = doc.toObject(ChatMessage::class.java)
                         if (msg != null) messages.add(msg)
                     }
-                    // Отмечаем, что я прочитал сообщения
+                    // Отмечаем, что я прочитал
                     db.collection("chats").document(chatRoomId).set(
                         mapOf("lastReadTime.$myHardwareId" to System.currentTimeMillis(),
                               "unreadCounts.$myHardwareId" to 0L),
@@ -187,7 +214,6 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
         
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
             itemsIndexed(messages) { index, message ->
-                // Показываем дату, если это первое сообщение или день изменился
                 val showDate = index == 0 || getFormattedDate(message.timestamp) != getFormattedDate(messages[index - 1].timestamp)
                 if (showDate) {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -201,8 +227,6 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMine) Raised else Panel
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
-
-                // Логика галочек (только для своих сообщений)
                 val isRead = isMine && message.timestamp <= otherLastReadTime
 
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
@@ -210,15 +234,9 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                     Card(shape = shape, colors = CardDefaults.cardColors(containerColor = bubbleColor), border = BorderStroke(1.dp, VioletColor.copy(alpha = 0.5f)), modifier = Modifier.widthIn(max = 280.dp)) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(message.text, color = Color.White, modifier = Modifier.weight(1f, fill = false))
-                            
                             if (isMine) {
                                 Spacer(modifier = Modifier.width(8.dp))
-                                // Одна галочка - доставлено, две - прочитано
-                                if (isRead) {
-                                    Icon(Icons.Default.DoneAll, contentDescription = "Прочитано", tint = Color(0xFF46DCE6), modifier = Modifier.size(16.dp))
-                                } else {
-                                    Icon(Icons.Default.Check, contentDescription = "Доставлено", tint = Color.Gray, modifier = Modifier.size(16.dp))
-                                }
+                                CheckMark(isRead = isRead)
                             }
                         }
                     }
@@ -251,10 +269,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                                 "lastTimestamp" to System.currentTimeMillis(), 
                                 "unreadCounts.$myHardwareId" to 0L
                             )
-                            
-                            if (otherId != null) {
-                                updates["unreadCounts.$otherId"] = FieldValue.increment(1)
-                            }
+                            if (otherId != null) updates["unreadCounts.$otherId"] = FieldValue.increment(1)
                             db.collection("chats").document(chatRoomId).set(updates, SetOptions.merge())
                         }
                         inputText = ""
