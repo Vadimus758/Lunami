@@ -75,15 +75,29 @@ fun MainApp() {
     var showSearchDialog by remember { mutableStateOf(false) }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        db.collection("users").document(myHardwareId).get()
-            .addOnSuccessListener { document: DocumentSnapshot ->
-                if (document.exists()) {
-                    myPublicId = document.getString("publicId") ?: "Без ID"
-                    myNickname = document.getString("nickname") ?: "@user"
-                }
+LaunchedEffect(Unit) {
+    val userRef = db.collection("users").document(myHardwareId)
+    userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
+        if (document.exists()) {
+            myPublicId = document.getString("publicId") ?: "Без ID"
+            myNickname = document.getString("nickname") ?: "@user"
+        } else {
+            // Если пользователя нет в базе, создаем его
+            val newPrettyId = deviceAuth.generatePrettyId()
+            val defaultNickname = "@user_${newPrettyId.take(4)}"
+            val userData = hashMapOf(
+                "publicId" to newPrettyId,
+                "nickname" to defaultNickname,
+                "realName" to "",
+                "bio" to ""
+            )
+            userRef.set(userData).addOnSuccessListener {
+                myPublicId = newPrettyId
+                myNickname = defaultNickname
             }
+        }
     }
+}
 
     if (showProfileDialog) {
         ProfileDialog(
