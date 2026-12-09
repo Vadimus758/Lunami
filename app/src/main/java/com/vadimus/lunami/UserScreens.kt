@@ -39,18 +39,56 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
+// --- КАСТОМНАЯ ИКОНКА QR С БУКВОЙ L ---
 @Composable
-fun MoonIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     Canvas(modifier = modifier) {
-        val path = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addOval(Rect(0f, 0f, size.width, size.height))
-            addOval(Rect(size.width * 0.4f, -size.height * 0.2f, size.width * 1.4f, size.height * 0.8f))
+        val w = size.width
+        val h = size.height
+        val pad = w * 0.1f
+        val sqSize = w * 0.35f
+        val innerPad = sqSize * 0.3f
+        val strokeWidth = w * 0.12f
+
+        // Функция для рисования квадрата с вырезом внутри (как в QR-коде)
+        fun drawSquareWithHole(x: Float, y: Float) {
+            val path = Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(x, y, x + sqSize, y + sqSize))
+                addRect(Rect(x + innerPad, y + innerPad, x + sqSize - innerPad, y + sqSize - innerPad))
+            }
+            drawPath(path, color)
         }
-        drawPath(path, color, style = Fill)
+
+        // Верхний левый
+        drawSquareWithHole(pad, pad)
+        // Верхний правый
+        drawSquareWithHole(w - pad - sqSize, pad)
+        // Нижний левый
+        drawSquareWithHole(pad, h - pad - sqSize)
+
+        // Нижний правый - буква L
+        val lX = w - pad - sqSize
+        val lY = h - pad - sqSize
+        
+        drawPath(
+            path = Path().apply {
+                // Вертикальная линия
+                moveTo(lX, lY)
+                lineTo(lX + strokeWidth, lY)
+                lineTo(lX + strokeWidth, lY + sqSize - strokeWidth)
+                // Горизонтальная линия
+                lineTo(lX + sqSize, lY + sqSize - strokeWidth)
+                lineTo(lX + sqSize, lY + sqSize)
+                lineTo(lX, lY + sqSize)
+                close()
+            },
+            color = color
+        )
     }
 }
 
+// --- КРАСИВЫЙ QR-КОД В ФОРМЕ ЛУНЫ (В ПРОФИЛЕ) ---
 @Composable
 fun MoonQrCode(text: String) {
     val bitmap = remember(text) {
@@ -203,6 +241,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             
+            // НАША НОВАЯ КНОПКА С ИКОНКОЙ L
             IconButton(
                 onClick = {
                     val options = ScanOptions()
@@ -214,7 +253,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                 },
                 modifier = Modifier.background(VioletColor, CircleShape).size(48.dp)
             ) {
-                MoonIcon(modifier = Modifier.size(24.dp), color = Color.White)
+                LunveilQrIcon(modifier = Modifier.size(24.dp), color = Color.White)
             }
         }
         
