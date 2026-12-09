@@ -28,6 +28,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SetOptions
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -62,6 +63,7 @@ fun ChatListScreen(
                             val lastMsg = doc.getString("lastMessage") ?: "Нет сообщений"
                             val lastSender = doc.getString("lastSenderName") ?: ""
                             val lastTime = doc.getLong("lastTimestamp") ?: 0L
+                            
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
                             val myUnread = (unreadMap?.get(myHardwareId) as? Long)?.toInt() ?: 0
 
@@ -220,20 +222,31 @@ fun ChatRoomScreen(
             Button(
                 onClick = {
                     if (inputText.isNotBlank()) {
-                        val messageData = hashMapOf("text" to inputText, "senderId" to myHardwareId, "senderNickname" to myNickname, "timestamp" to System.currentTimeMillis())
+                        val messageText = inputText
+                        val messageData = hashMapOf(
+                            "text" to messageText,
+                            "senderId" to myHardwareId,
+                            "senderNickname" to myNickname,
+                            "timestamp" to System.currentTimeMillis()
+                        )
+                        
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
-                        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc: DocumentSnapshot ->
+                        
+                        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc ->
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
+                            
+                            val updates = hashMapOf<String, Any>(
+                                "lastMessage" to messageText,
+                                "lastSenderName" to "Вы",
+                                "lastTimestamp" to System.currentTimeMillis(),
+                                "unreadCounts.$myHardwareId" to 0L
+                            )
+                            
                             if (otherId != null) {
-                                val updates = hashMapOf<String, Any>(
-                                    "lastMessage" to inputText,
-                                    "lastSenderName" to "Вы",
-                                    "lastTimestamp" to System.currentTimeMillis(),
-                                    "unreadCounts.$otherId" to FieldValue.increment(1)
-                                )
-                                db.collection("chats").document(chatRoomId).update(updates)
+                                updates["unreadCounts.$otherId"] = FieldValue.increment(1)
                             }
+                            db.collection("chats").document(chatRoomId).set(updates, SetOptions.merge())
                         }
                         inputText = ""
                     }
