@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +58,9 @@ fun MyProfileScreen(
 
         Button(
             onClick = {
-                db.collection("users").document(myHardwareId).update(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio))
+                // ИСПОЛЬЗУЕМ SET С MERGE, чтобы безопасно сохранять данные
+                db.collection("users").document(myHardwareId)
+                    .set(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio), SetOptions.merge())
                     .addOnSuccessListener { onSave(editNickname, editRealName, editBio) }
             },
             modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4EDD))
