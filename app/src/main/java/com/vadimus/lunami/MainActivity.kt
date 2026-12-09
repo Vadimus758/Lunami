@@ -38,7 +38,15 @@ val VioletColor = Color(0xFF8945FF)
 val Lilac = Color(0xFFB985FF)
 
 data class ChatMessage(val text: String = "", val senderId: String = "", val senderNickname: String = "", val timestamp: Long = 0L)
-data class ChatItem(val chatId: String = "", val otherUserName: String = "", val lastMessage: String = "", val lastSenderName: String = "", val lastTimestamp: Long = 0L, val unreadCount: Int = 0)
+data class ChatItem(
+    val chatId: String = "", 
+    val otherUserName: String = "", 
+    val lastMessage: String = "", 
+    val lastSenderName: String = "", 
+    val lastTimestamp: Long = 0L, 
+    val unreadCount: Int = 0,
+    val lastSenderId: String = "" // ДОБАВЛЕНО ПОЛЕ
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +89,6 @@ fun MainApp() {
     
     var showCreateSheet by remember { mutableStateOf(false) }
 
-    // Функция обработки отсканированного QR-кода
     fun handleScannedId(scannedId: String) {
         db.collection("users").whereEqualTo("publicId", scannedId).get().addOnSuccessListener { result ->
             if (!result.isEmpty) {
@@ -142,7 +149,6 @@ fun MainApp() {
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Новая группа (в разработке)", color = Color.Gray)
                 }
-                // ИСПРАВЛЕНО: Теперь сразу открывает камеру
                 Row(modifier = Modifier.fillMaxWidth().clickable { 
                     showCreateSheet = false
                     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
