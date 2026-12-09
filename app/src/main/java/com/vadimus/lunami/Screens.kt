@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +31,23 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import java.text.SimpleDateFormat
 import java.util.*
+
+// Функция для красивой даты
+fun getFormattedDate(timestamp: Long): String {
+    val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+    val messageDate = sdf.format(Date(timestamp))
+    val today = sdf.format(Date())
+    
+    val calendar = Calendar.getInstance()
+    calendar.add(Calendar.DAY_OF_YEAR, -1)
+    val yesterday = sdf.format(calendar.time)
+
+    return when (messageDate) {
+        today -> "Сегодня"
+        yesterday -> "Вчера"
+        else -> messageDate
+    }
+}
 
 @Composable
 fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) {
@@ -81,7 +100,7 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(chatList) { chat ->
+                itemsIndexed(chatList) { _, chat ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onChatClick(chat.chatId, chat.otherUserName) },
                         colors = CardDefaults.cardColors(containerColor = Panel),
@@ -102,6 +121,7 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     val prefix = if (chat.lastSenderId == myHardwareId) "Вы: " else if (chat.lastSenderName.isNotEmpty()) "${chat.lastSenderName}: " else ""
                                     Text("$prefix${chat.lastMessage}", color = if (chat.unreadCount > 0) Color.White else Color.Gray, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    
                                     if (chat.unreadCount > 0) {
                                         Box(modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(VioletColor), contentAlignment = Alignment.Center) {
                                             Text(chat.unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -123,8 +143,23 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
     val db = remember { FirebaseFirestore.getInstance() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
+    
+    // Время, когда собеседник последний раз прочитал чат
+    var otherLastReadTime by remember { mutableStateOf(0L) }
 
+    // Слушаем сообщения и время прочтения
     LaunchedEffect(chatRoomId) {
+        db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
+            if (error == null && doc != null && doc.exists()) {
+                val participants = doc.get("participants") as? List<*>
+                val otherId = participants?.find { it != myHardwareId } as? String
+                if (otherId != null) {
+                    val readMap = doc.get("lastReadTime") as? Map<*, *>
+                    otherLastReadTime = (readMap?.get(otherId) as? Long) ?: 0L
+                }
+            }
+        }
+
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
@@ -134,7 +169,12 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                         val msg = doc.toObject(ChatMessage::class.java)
                         if (msg != null) messages.add(msg)
                     }
-                    db.collection("chats").document(chatRoomId).update("unreadCounts.$myHardwareId", 0L)
+                    // Отмечаем, что я прочитал сообщения
+                    db.collection("chats").document(chatRoomId).set(
+                        mapOf("lastReadTime.$myHardwareId" to System.currentTimeMillis(),
+                              "unreadCounts.$myHardwareId" to 0L),
+                        SetOptions.merge()
+                    )
                 }
             }
     }
@@ -144,21 +184,48 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             IconButton(onClick = onBack) { Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White) }
             Text(text = chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
+        
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            items(messages) { message ->
+            itemsIndexed(messages) { index, message ->
+                // Показываем дату, если это первое сообщение или день изменился
+                val showDate = index == 0 || getFormattedDate(message.timestamp) != getFormattedDate(messages[index - 1].timestamp)
+                if (showDate) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Surface(color = Raised, shape = RoundedCornerShape(12.dp)) {
+                            Text(getFormattedDate(message.timestamp), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                        }
+                    }
+                }
+
                 val isMine = message.senderId == myHardwareId
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMine) Raised else Panel
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
 
+                // Логика галочек (только для своих сообщений)
+                val isRead = isMine && message.timestamp <= otherLastReadTime
+
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
                     Text(text = if (isMine) "Вы" else message.senderNickname, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp))
                     Card(shape = shape, colors = CardDefaults.cardColors(containerColor = bubbleColor), border = BorderStroke(1.dp, VioletColor.copy(alpha = 0.5f)), modifier = Modifier.widthIn(max = 280.dp)) {
-                        Text(message.text, modifier = Modifier.padding(12.dp), color = Color.White)
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(message.text, color = Color.White, modifier = Modifier.weight(1f, fill = false))
+                            
+                            if (isMine) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                // Одна галочка - доставлено, две - прочитано
+                                if (isRead) {
+                                    Icon(Icons.Default.DoneAll, contentDescription = "Прочитано", tint = Color(0xFF46DCE6), modifier = Modifier.size(16.dp))
+                                } else {
+                                    Icon(Icons.Default.Check, contentDescription = "Доставлено", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+        
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = inputText, onValueChange = { inputText = it }, modifier = Modifier.weight(1f),
