@@ -44,10 +44,12 @@ fun MoonQrCode(text: String) {
     val bitmap = remember(text) {
         val writer = QRCodeWriter()
         val bitMatrix = writer.encode(text, BarcodeFormat.QR_CODE, 512, 512)
-        val bmp = Bitmap.createBitmap(512, 512, Bitmap.Config.RGB_565)
+        // Используем ARGB_8888 для правильной работы с цветами и фоном
+        val bmp = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
         for (x in 0 until 512) {
             for (y in 0 until 512) {
-                bmp.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.TRANSPARENT)
+                // Черные точки на БЕЛОМ фоне (так сканеру проще)
+                bmp.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
             }
         }
         bmp
@@ -57,6 +59,7 @@ fun MoonQrCode(text: String) {
         modifier = Modifier.size(280.dp).padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
+        // Светящийся фиолетовый полумесяц на фоне (просто красивое свечение)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val crescentPath = Path().apply {
                 addOval(Rect(0f, 0f, size.width, size.height))
@@ -64,14 +67,15 @@ fun MoonQrCode(text: String) {
             }
             drawPath(
                 path = crescentPath,
-                brush = Brush.radialGradient(listOf(VioletColor, Color.Transparent)),
+                brush = Brush.radialGradient(listOf(VioletColor.copy(alpha = 0.5f), Color.Transparent)),
                 style = Fill
             )
         }
         
+        // Сам QR-код (с белым фоном)
         Box(
             modifier = Modifier
-                .size(180.dp)
+                .size(200.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.White)
                 .padding(8.dp)
@@ -85,6 +89,7 @@ fun MoonQrCode(text: String) {
     }
 }
 
+// --- ЭКРАН МОЕГО ПРОФИЛЯ ---
 @Composable
 fun MyProfileScreen(
     myHardwareId: String, myPublicId: String, myNickname: String, myRealName: String, myBio: String,
@@ -191,8 +196,8 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             
-            // КНОПКА В ФОРМЕ ЛУНЫ
-            IconButton(
+            // Кнопка сканера с четким текстом "QR"
+            Button(
                 onClick = {
                     val options = ScanOptions()
                     options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -201,16 +206,12 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                     options.setOrientationLocked(true)
                     scanLauncher.launch(options)
                 },
-                modifier = Modifier.background(VioletColor, CircleShape).size(48.dp)
+                modifier = Modifier.size(56.dp).padding(0.dp), // Делаем кнопку квадратной
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = VioletColor),
+                shape = CircleShape
             ) {
-                // Рисуем луну кодом
-                Canvas(modifier = Modifier.size(24.dp)) {
-                    val crescentPath = Path().apply {
-                        addOval(Rect(0f, 0f, size.width, size.height))
-                        addOval(Rect(size.width * 0.3f, -size.height * 0.2f, size.width * 1.3f, size.height * 0.8f))
-                    }
-                    drawPath(path = crescentPath, color = Color.White, style = Fill)
-                }
+                Text("QR", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
         
@@ -267,6 +268,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
     }
 }
 
+// --- ЭКРАН ЧУЖОГО ПРОФИЛЯ ---
 @Composable
 fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> Unit, onStartChat: (String, String) -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
