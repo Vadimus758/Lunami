@@ -50,16 +50,22 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                         val otherId = participants?.find { it != myHardwareId } as? String
                         if (otherId != null) {
                             val lastMsg = doc.getString("lastMessage") ?: "Нет сообщений"
-                            val lastSender = doc.getString("lastSenderName") ?: ""
+                            val lastSenderId = doc.getString("lastSenderId") ?: ""
+                            val lastSenderName = doc.getString("lastSenderName") ?: ""
                             val lastTime = doc.getLong("lastTimestamp") ?: 0L
+                            
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
                             val myUnreadRaw = unreadMap?.get(myHardwareId)
-                            val myUnread = when (myUnreadRaw) { is Long -> myUnreadRaw.toInt(); is Double -> myUnreadRaw.toInt(); else -> 0 }
+                            val myUnread = when (myUnreadRaw) { 
+                                is Long -> myUnreadRaw.toInt()
+                                is Double -> myUnreadRaw.toInt()
+                                else -> 0 
+                            }
 
                             db.collection("users").document(otherId).get().addOnSuccessListener { userDoc ->
                                 val name = userDoc.getString("nickname") ?: "Неизвестный"
                                 chatList.removeAll { it.chatId == doc.id }
-                                chatList.add(ChatItem(doc.id, name, lastMsg, lastSender, lastTime, myUnread))
+                                chatList.add(ChatItem(doc.id, name, lastMsg, lastSenderName, lastTime, myUnread, lastSenderId))
                                 chatList.sortByDescending { it.lastTimestamp }
                             }
                         }
@@ -94,7 +100,8 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    val prefix = if (chat.lastSenderName == "Вы") "Вы: " else "${chat.lastSenderName}: "
+                                    // ИСПРАВЛЕНО: Проверяем ID отправителя
+                                    val prefix = if (chat.lastSenderId == myHardwareId) "Вы: " else if (chat.lastSenderName.isNotEmpty()) "${chat.lastSenderName}: " else ""
                                     Text("$prefix${chat.lastMessage}", color = if (chat.unreadCount > 0) Color.White else Color.Gray, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                     if (chat.unreadCount > 0) {
                                         Box(modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(VioletColor), contentAlignment = Alignment.Center) {
@@ -166,11 +173,23 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                         val messageText = inputText
                         val messageData = hashMapOf("text" to messageText, "senderId" to myHardwareId, "senderNickname" to myNickname, "timestamp" to System.currentTimeMillis())
                         db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
+                        
                         db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc ->
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
-                            val updates = hashMapOf<String, Any>("lastMessage" to messageText, "lastSenderName" to "Вы", "lastTimestamp" to System.currentTimeMillis(), "unreadCounts.$myHardwareId" to 0L)
-                            if (otherId != null) updates["unreadCounts.$otherId"] = FieldValue.increment(1)
+                            
+                            // ИСПРАВЛЕНО: Сохраняем ID и Никнейм отправителя
+                            val updates = hashMapOf<String, Any>(
+                                "lastMessage" to messageText, 
+                                "lastSenderName" to myNickname, // Сохраняем реальный ник
+                                "lastSenderId" to myHardwareId, // Сохраняем реальный ID
+                                "lastTimestamp" to System.currentTimeMillis(), 
+                                "unreadCounts.$myHardwareId" to 0L
+                            )
+                            
+                            if (otherId != null) {
+                                updates["unreadCounts.$otherId"] = FieldValue.increment(1)
+                            }
                             db.collection("chats").document(chatRoomId).set(updates, SetOptions.merge())
                         }
                         inputText = ""
