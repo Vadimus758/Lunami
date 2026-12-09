@@ -69,7 +69,6 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Lunami", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
         if (chatList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("У вас пока нет чатов.\nПерейдите во вкладку Поиск.", color = Color.Gray, fontSize = 16.sp)
@@ -79,13 +78,13 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                 items(chatList) { chat ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onChatClick(chat.chatId, chat.otherUserName) },
-                        colors = CardDefaults.cardColors(containerColor = Color.Black),
-                        border = BorderStroke(1.dp, Color(0xFF9D4EDD)),
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        border = BorderStroke(1.dp, Raised),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF3A1C71)), contentAlignment = Alignment.Center) {
-                                Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = Color.White)
+                            Box(modifier = Modifier.size(50.dp).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
+                                Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = Lilac)
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -98,7 +97,7 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                     val prefix = if (chat.lastSenderName == "Вы") "Вы: " else "${chat.lastSenderName}: "
                                     Text("$prefix${chat.lastMessage}", color = if (chat.unreadCount > 0) Color.White else Color.Gray, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                     if (chat.unreadCount > 0) {
-                                        Box(modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(Color(0xFF9D4EDD)), contentAlignment = Alignment.Center) {
+                                        Box(modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(VioletColor), contentAlignment = Alignment.Center) {
                                             Text(chat.unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -143,12 +142,12 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             items(messages) { message ->
                 val isMine = message.senderId == myHardwareId
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
-                val bubbleColor = if (isMine) Color.Black else Color(0xFF2A1544)
+                val bubbleColor = if (isMine) Raised else Panel
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
 
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
                     Text(text = if (isMine) "Вы" else message.senderNickname, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp))
-                    Card(shape = shape, colors = CardDefaults.cardColors(containerColor = bubbleColor), border = BorderStroke(1.dp, Color.White), modifier = Modifier.widthIn(max = 280.dp)) {
+                    Card(shape = shape, colors = CardDefaults.cardColors(containerColor = bubbleColor), border = BorderStroke(1.dp, VioletColor.copy(alpha = 0.5f)), modifier = Modifier.widthIn(max = 280.dp)) {
                         Text(message.text, modifier = Modifier.padding(12.dp), color = Color.White)
                     }
                 }
@@ -158,7 +157,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
             OutlinedTextField(
                 value = inputText, onValueChange = { inputText = it }, modifier = Modifier.weight(1f),
                 placeholder = { Text("Сообщение...", color = Color.Gray) }, singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFF9D4EDD), focusedContainerColor = Color.Black.copy(alpha = 0.5f), unfocusedContainerColor = Color.Black.copy(alpha = 0.5f))
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor, unfocusedBorderColor = Raised, focusedContainerColor = Color.Black.copy(alpha = 0.5f), unfocusedContainerColor = Color.Black.copy(alpha = 0.5f))
             )
             Spacer(modifier = Modifier.width(8.dp))
             Button(
@@ -177,7 +176,7 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                         inputText = ""
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D4EDD))
+                colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
             ) { Text("Отправить", color = Color.White) }
         }
     }
