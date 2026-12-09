@@ -33,13 +33,11 @@ import com.google.firebase.firestore.SetOptions
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- КАСТОМНЫЕ ГАЛОЧКИ ---
 @Composable
 fun CheckMark(isRead: Boolean) {
     val color = if (isRead) Color(0xFF46DCE6) else Color.Gray
     Canvas(modifier = Modifier.size(16.dp)) {
         val strokeWidth = size.width * 0.15f
-        // Первая галочка
         val path1 = Path().apply {
             moveTo(size.width * 0.1f, size.height * 0.5f)
             lineTo(size.width * 0.3f, size.height * 0.8f)
@@ -47,7 +45,6 @@ fun CheckMark(isRead: Boolean) {
         }
         drawPath(path1, color, style = Stroke(width = strokeWidth))
         
-        // Вторая галочка (если прочитано)
         if (isRead) {
             val path2 = Path().apply {
                 moveTo(size.width * 0.4f, size.height * 0.5f)
@@ -59,7 +56,6 @@ fun CheckMark(isRead: Boolean) {
     }
 }
 
-// Функция для красивой даты
 fun getFormattedDate(timestamp: Long): String {
     val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
     val messageDate = sdf.format(Date(timestamp))
@@ -173,30 +169,30 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
     
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    // ИСПРАВЛЕНО: Используем DisposableEffect для правильной подписки и отписки от базы
-    DisposableEffect(chatRoomId) {
-        val reg = db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
+    // 1. Слушаем инфу о чате (время прочтения собеседника)
+    LaunchedEffect(chatRoomId) {
+        db.collection("chats").document(chatRoomId).addSnapshotListener { doc, error ->
             if (error == null && doc != null && doc.exists()) {
                 val participants = doc.get("participants") as? List<*>
                 val otherId = participants?.find { it != myHardwareId } as? String
                 if (otherId != null) {
                     val readMap = doc.get("lastReadTime") as? Map<*, *>
                     val rawReadTime = readMap?.get(otherId)
-                    // ИСПРАВЛЕНО: Обрабатываем и Long, и Double
                     otherLastReadTime = when (rawReadTime) {
                         is Long -> rawReadTime
                         is Double -> rawReadTime.toLong()
                         is Int -> rawReadTime.toLong()
+                        is com.google.firebase.Timestamp -> rawReadTime.toDate().time
                         else -> 0L
                     }
                 }
             }
         }
-        onDispose { reg.remove() }
     }
 
+    // 2. Слушаем сообщения и отмечаем свои как прочитанные
     LaunchedEffect(chatRoomId) {
-        val reg = db.collection("chats").document(chatRoomId).collection("messages")
+        db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot: QuerySnapshot?, error: com.google.firebase.firestore.FirebaseFirestoreException? ->
                 if (error == null && snapshot != null) {
@@ -213,7 +209,6 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                     )
                 }
             }
-        // Правильная очистка (в compose это не обязательно для LaunchedEffect, но полезно)
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -237,7 +232,9 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                 val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
                 val bubbleColor = if (isMine) Raised else Panel
                 val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
-                val isRead = isMine && message.timestamp <= otherLastReadTime
+                
+                // Логика двойной галочки
+                val isRead = isMine && otherLastReadTime > 0 && message.timestamp <= otherLastReadTime
 
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
                     Text(text = if (isMine) "Вы" else message.senderNickname, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp))
