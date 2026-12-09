@@ -16,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -208,7 +208,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                 },
                 modifier = Modifier.background(VioletColor, CircleShape).size(48.dp)
             ) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = "Сканировать", tint = Color.White)
+                Icon(Icons.Default.Search, contentDescription = "Сканировать", tint = Color.White)
             }
         }
         
