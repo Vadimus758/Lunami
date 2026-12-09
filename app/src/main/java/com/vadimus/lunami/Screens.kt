@@ -100,7 +100,6 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    // ИСПРАВЛЕНО: Проверяем ID отправителя
                                     val prefix = if (chat.lastSenderId == myHardwareId) "Вы: " else if (chat.lastSenderName.isNotEmpty()) "${chat.lastSenderName}: " else ""
                                     Text("$prefix${chat.lastMessage}", color = if (chat.unreadCount > 0) Color.White else Color.Gray, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                     if (chat.unreadCount > 0) {
@@ -178,11 +177,10 @@ fun ChatRoomScreen(myHardwareId: String, myNickname: String, chatRoomId: String,
                             val participants = chatDoc.get("participants") as? List<*>
                             val otherId = participants?.find { it != myHardwareId } as? String
                             
-                            // ИСПРАВЛЕНО: Сохраняем ID и Никнейм отправителя
                             val updates = hashMapOf<String, Any>(
                                 "lastMessage" to messageText, 
-                                "lastSenderName" to myNickname, // Сохраняем реальный ник
-                                "lastSenderId" to myHardwareId, // Сохраняем реальный ID
+                                "lastSenderName" to myNickname, 
+                                "lastSenderId" to myHardwareId, 
                                 "lastTimestamp" to System.currentTimeMillis(), 
                                 "unreadCounts.$myHardwareId" to 0L
                             )
