@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -129,7 +129,7 @@ fun MainApp() {
         bottomBar = {
             NavigationBar(containerColor = Color(0xFF1E132B)) {
                 NavigationBarItem(
-                    icon = { Icon(Icons.Default.Chat, contentDescription = "Чаты") },
+                    icon = { Icon(Icons.Default.Email, contentDescription = "Чаты") },
                     label = { Text("Чаты") },
                     selected = currentTab == "chats",
                     onClick = { currentTab = "chats" },
