@@ -1,8 +1,12 @@
 package com.vadimus.lunami
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,8 +24,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
 
 val Void = Color(0xFF090713)
@@ -74,6 +81,32 @@ fun MainApp() {
     
     var showCreateSheet by remember { mutableStateOf(false) }
 
+    // Функция обработки отсканированного QR-кода
+    fun handleScannedId(scannedId: String) {
+        db.collection("users").whereEqualTo("publicId", scannedId).get().addOnSuccessListener { result ->
+            if (!result.isEmpty) {
+                viewUserProfileId = result.documents[0].id
+            }
+        }
+    }
+
+    val scanLauncher = rememberLauncherForActivityResult(contract = ScanContract()) { result ->
+        if (result.contents != null) {
+            handleScannedId(result.contents)
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            val options = ScanOptions()
+            options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            options.setPrompt("Наведите камеру на QR-код")
+            options.setBeepEnabled(false)
+            options.setOrientationLocked(true)
+            scanLauncher.launch(options)
+        }
+    }
+
     LaunchedEffect(Unit) {
         val userRef = db.collection("users").document(myHardwareId)
         userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
@@ -109,8 +142,20 @@ fun MainApp() {
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Новая группа (в разработке)", color = Color.Gray)
                 }
-                // Теперь при нажатии переход в поиск для сканирования
-                Row(modifier = Modifier.fillMaxWidth().clickable { showCreateSheet = false; currentTab = "search" }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // ИСПРАВЛЕНО: Теперь сразу открывает камеру
+                Row(modifier = Modifier.fillMaxWidth().clickable { 
+                    showCreateSheet = false
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        val options = ScanOptions()
+                        options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                        options.setPrompt("Наведите камеру на QR-код")
+                        options.setBeepEnabled(false)
+                        options.setOrientationLocked(true)
+                        scanLauncher.launch(options)
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, null, tint = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Сканировать QR", color = Color.White)
