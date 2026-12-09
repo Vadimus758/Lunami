@@ -39,12 +39,10 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
-// --- ИКОНКА ЛУНЫ (Идеальный полумесяц) ---
 @Composable
 fun MoonIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     Canvas(modifier = modifier) {
         val path = Path().apply {
-            // EvenOdd позволяет вырезать одну фигуру из другой
             fillType = PathFillType.EvenOdd
             addOval(Rect(0f, 0f, size.width, size.height))
             addOval(Rect(size.width * 0.4f, -size.height * 0.2f, size.width * 1.4f, size.height * 0.8f))
@@ -53,7 +51,6 @@ fun MoonIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     }
 }
 
-// --- КРАСИВЫЙ QR-КОД В ФОРМЕ ЛУНЫ ---
 @Composable
 fun MoonQrCode(text: String) {
     val bitmap = remember(text) {
@@ -206,7 +203,6 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
             )
             Spacer(modifier = Modifier.width(8.dp))
             
-            // ИСПРАВЛЕНО: Кнопка с идеальной иконкой луны
             IconButton(
                 onClick = {
                     val options = ScanOptions()
