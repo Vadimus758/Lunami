@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 
-// Классы данных
 data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
@@ -75,29 +73,28 @@ fun MainApp() {
     var showSearchDialog by remember { mutableStateOf(false) }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
 
-LaunchedEffect(Unit) {
-    val userRef = db.collection("users").document(myHardwareId)
-    userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
-        if (document.exists()) {
-            myPublicId = document.getString("publicId") ?: "Без ID"
-            myNickname = document.getString("nickname") ?: "@user"
-        } else {
-            // Если пользователя нет в базе, создаем его
-            val newPrettyId = deviceAuth.generatePrettyId()
-            val defaultNickname = "@user_${newPrettyId.take(4)}"
-            val userData = hashMapOf(
-                "publicId" to newPrettyId,
-                "nickname" to defaultNickname,
-                "realName" to "",
-                "bio" to ""
-            )
-            userRef.set(userData).addOnSuccessListener {
-                myPublicId = newPrettyId
-                myNickname = defaultNickname
+    LaunchedEffect(Unit) {
+        val userRef = db.collection("users").document(myHardwareId)
+        userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
+            if (document.exists()) {
+                myPublicId = document.getString("publicId") ?: "Без ID"
+                myNickname = document.getString("nickname") ?: "@user"
+            } else {
+                val newPrettyId = deviceAuth.generatePrettyId()
+                val defaultNickname = "@user_${newPrettyId.take(4)}"
+                val userData = hashMapOf(
+                    "publicId" to newPrettyId,
+                    "nickname" to defaultNickname,
+                    "realName" to "",
+                    "bio" to ""
+                )
+                userRef.set(userData).addOnSuccessListener {
+                    myPublicId = newPrettyId
+                    myNickname = defaultNickname
+                }
             }
         }
     }
-}
 
     if (showProfileDialog) {
         ProfileDialog(
