@@ -2,7 +2,6 @@ package com.vadimus.lunami
 
 import android.content.Context
 import android.media.MediaDrm
-import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import java.security.MessageDigest
 import java.util.UUID
@@ -12,25 +11,25 @@ class DeviceAuth(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("lunveil_prefs", Context.MODE_PRIVATE)
 
-    private fun ensureFirebaseAuth() {
-        try {
-            val auth = FirebaseAuth.getInstance()
-            if (auth.currentUser == null) {
-                Tasks.await(auth.signInAnonymously())
-            }
-        } catch (e: Exception) {
-            // Если не получилось войти (например, нет интернета), приложение продолжит работу,
-            // но при закрытых правилах запросы не пройдут.
+    // Асинхронно гарантируем, что пользователь вошёл в Firebase (или уже был)
+    fun ensureAuth(onReady: () -> Unit) {
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser != null) {
+            onReady()
+        } else {
+            auth.signInAnonymously()
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) onReady()
+                    // если ошибка сети/сервера — колбэк не вызовем, но и UI не повиснем
+                }
         }
     }
 
     fun getHardwareId(): String {
-        ensureFirebaseAuth()
-
         val savedId = prefs.getString("my_hardware_id", null)
         if (savedId != null) return savedId
 
-        try {
+        return try {
             val widevineUuid = UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed")
             val mediaDrm = MediaDrm(widevineUuid)
             val deviceUniqueIdArray = mediaDrm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
@@ -43,7 +42,7 @@ class DeviceAuth(private val context: Context) {
                 .substring(0, 16)
 
             prefs.edit().putString("my_hardware_id", hash).apply()
-            return hash
+            hash
         } catch (e: Exception) {
             val androidId = android.provider.Settings.Secure.getString(
                 context.contentResolver,
@@ -57,7 +56,7 @@ class DeviceAuth(private val context: Context) {
                 .substring(0, 16)
 
             prefs.edit().putString("my_hardware_id", hash).apply()
-            return hash
+            hash
         }
     }
 
