@@ -37,13 +37,19 @@ val Raised = Color(0xFF1D1533)
 val VioletColor = Color(0xFF8945FF)
 val Lilac = Color(0xFFB985FF)
 
-data class ChatMessage(val text: String = "", val senderId: String = "", val senderNickname: String = "", val timestamp: Long = 0L)
+data class ChatMessage(
+    val text: String = "",
+    val senderId: String = "",
+    val senderNickname: String = "",
+    val timestamp: Long = 0L
+)
+
 data class ChatItem(
-    val chatId: String = "", 
-    val otherUserName: String = "", 
-    val lastMessage: String = "", 
-    val lastSenderName: String = "", 
-    val lastTimestamp: Long = 0L, 
+    val chatId: String = "",
+    val otherUserName: String = "",
+    val lastMessage: String = "",
+    val lastSenderName: String = "",
+    val lastTimestamp: Long = 0L,
     val unreadCount: Int = 0,
     val lastSenderId: String = ""
 )
@@ -54,11 +60,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = VioletColor, background = Void, surface = Panel,
-                    onPrimary = Color.White, onBackground = Color.White, onSurface = Color.White
+                    primary = VioletColor,
+                    background = Void,
+                    surface = Panel,
+                    onPrimary = Color.White,
+                    onBackground = Color.White,
+                    onSurface = Color.White
                 )
             ) {
-                val gradientBrush = Brush.verticalGradient(colors = listOf(Void, Panel, Color(0xFF2A1B4D)))
+                val gradientBrush = Brush.verticalGradient(
+                    colors = listOf(Void, Panel, Color(0xFF2A1B4D))
+                )
                 Box(modifier = Modifier.fillMaxSize().background(gradientBrush)) {
                     MainApp()
                 }
@@ -86,15 +98,16 @@ fun MainApp() {
     var activeChatId by remember { mutableStateOf<String?>(null) }
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
-    
+
     var showCreateSheet by remember { mutableStateOf(false) }
 
     fun handleScannedId(scannedId: String) {
-        db.collection("users").whereEqualTo("publicId", scannedId).get().addOnSuccessListener { result ->
-            if (!result.isEmpty) {
-                viewUserProfileId = result.documents[0].id
+        db.collection("users").whereEqualTo("publicId", scannedId).get()
+            .addOnSuccessListener { result ->
+                if (!result.isEmpty) {
+                    viewUserProfileId = result.documents[0].id
+                }
             }
-        }
     }
 
     val scanLauncher = rememberLauncherForActivityResult(contract = ScanContract()) { result ->
@@ -103,7 +116,9 @@ fun MainApp() {
         }
     }
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
         if (isGranted) {
             val options = ScanOptions()
             options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -114,95 +129,184 @@ fun MainApp() {
         }
     }
 
+    // --- АСИНХРОННЫЙ ВХОД В FIREBASE + ЗАГРУЗКА ПРОФИЛЯ ---
     LaunchedEffect(Unit) {
-        val userRef = db.collection("users").document(myHardwareId)
-        userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
-            if (document.exists()) {
-                myPublicId = document.getString("publicId") ?: "Без ID"
-                myNickname = document.getString("nickname") ?: "@user"
-                myRealName = document.getString("realName") ?: ""
-                myBio = document.getString("bio") ?: ""
-            } else {
-                val newPrettyId = deviceAuth.generatePrettyId()
-                val defaultNickname = "@user_${newPrettyId.take(4)}"
-                val userData = hashMapOf("publicId" to newPrettyId, "nickname" to defaultNickname, "realName" to "", "bio" to "")
-                userRef.set(userData).addOnSuccessListener { myPublicId = newPrettyId; myNickname = defaultNickname }
+        deviceAuth.ensureAuth {
+            val userRef = db.collection("users").document(myHardwareId)
+            userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
+                if (document.exists()) {
+                    myPublicId = document.getString("publicId") ?: "Без ID"
+                    myNickname = document.getString("nickname") ?: "@user"
+                    myRealName = document.getString("realName") ?: ""
+                    myBio = document.getString("bio") ?: ""
+                } else {
+                    val newPrettyId = deviceAuth.generatePrettyId()
+                    val defaultNickname = "@user_${newPrettyId.take(4)}"
+                    val userData = hashMapOf(
+                        "publicId" to newPrettyId,
+                        "nickname" to defaultNickname,
+                        "realName" to "",
+                        "bio" to ""
+                    )
+                    userRef.set(userData).addOnSuccessListener {
+                        myPublicId = newPrettyId
+                        myNickname = defaultNickname
+                    }
+                }
             }
         }
     }
 
+    // --- МЕНЮ "СОЗДАТЬ" ---
     if (showCreateSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCreateSheet = false },
             containerColor = Panel
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Создать", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
-                
-                Row(modifier = Modifier.fillMaxWidth().clickable { showCreateSheet = false; currentTab = "search" }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Создать",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { showCreateSheet = false; currentTab = "search" }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Person, null, tint = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Новый чат", color = Color.White)
                 }
-                Row(modifier = Modifier.fillMaxWidth().clickable { showCreateSheet = false }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { showCreateSheet = false }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Home, null, tint = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Новая группа (в разработке)", color = Color.Gray)
                 }
-                Row(modifier = Modifier.fillMaxWidth().clickable { 
-                    showCreateSheet = false
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                        val options = ScanOptions()
-                        options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        options.setPrompt("Наведите камеру на QR-код")
-                        options.setBeepEnabled(false)
-                        options.setOrientationLocked(true)
-                        scanLauncher.launch(options)
-                    } else {
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable {
+                            showCreateSheet = false
+                            if (ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                val options = ScanOptions()
+                                options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                options.setPrompt("Наведите камеру на QR-код")
+                                options.setBeepEnabled(false)
+                                options.setOrientationLocked(true)
+                                scanLauncher.launch(options)
+                            } else {
+                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            }
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     LunveilQrIcon(modifier = Modifier.size(24.dp), color = Lilac)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text("Сканировать QR", color = Color.White)
                 }
+
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
     }
 
+    // --- ОТКРЫТЫЙ ЧАТ ---
     if (activeChatId != null) {
-        ChatRoomScreen(myHardwareId = myHardwareId, myNickname = myNickname, chatRoomId = activeChatId!!, chatName = activeChatName, onBack = { activeChatId = null })
-        return
-    }
-    if (viewUserProfileId != null) {
-        UserProfileScreen(targetUserId = viewUserProfileId!!, myHardwareId = myHardwareId, onBack = { viewUserProfileId = null }, onStartChat = { id, name -> viewUserProfileId = null; activeChatId = id; activeChatName = name })
+        ChatRoomScreen(
+            myHardwareId = myHardwareId,
+            myNickname = myNickname,
+            chatRoomId = activeChatId!!,
+            chatName = activeChatName,
+            onBack = { activeChatId = null }
+        )
         return
     }
 
+    // --- ОТКРЫТЫЙ ЧУЖОЙ ПРОФИЛЬ ---
+    if (viewUserProfileId != null) {
+        UserProfileScreen(
+            targetUserId = viewUserProfileId!!,
+            myHardwareId = myHardwareId,
+            onBack = { viewUserProfileId = null },
+            onStartChat = { id, name ->
+                viewUserProfileId = null
+                activeChatId = id
+                activeChatName = name
+            }
+        )
+        return
+    }
+
+    // --- ОСНОВНОЙ ЭКРАН С БОКОВЫМ МЕНЮ И НИЖНЕЙ НАВИГАЦИЕЙ ---
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = Panel) {
-                Row(modifier = Modifier.fillMaxWidth().padding(20.dp).clickable { currentTab = "profile"; scope.launch { drawerState.close() } }, verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(60.dp).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(20.dp)
+                        .clickable {
+                            currentTab = "profile"
+                            scope.launch { drawerState.close() }
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(60.dp).clip(CircleShape).background(Raised),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(40.dp))
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text(myRealName.ifBlank { "Пользователь" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            myRealName.ifBlank { "Пользователь" },
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(myNickname, color = Lilac, fontSize = 14.sp)
                         Text("ID: $myPublicId", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
                 HorizontalDivider(color = Raised)
-                
-                DrawerMenuItem("Чаты", Icons.Default.Email) { currentTab = "chats"; scope.launch { drawerState.close() } }
-                DrawerMenuItem("Поиск", Icons.Default.Search) { currentTab = "search"; scope.launch { drawerState.close() } }
-                DrawerMenuItem("Настройки", Icons.Default.Settings) { currentTab = "settings"; scope.launch { drawerState.close() } }
-                
+
+                DrawerMenuItem("Чаты", Icons.Default.Email) {
+                    currentTab = "chats"
+                    scope.launch { drawerState.close() }
+                }
+                DrawerMenuItem("Поиск", Icons.Default.Search) {
+                    currentTab = "search"
+                    scope.launch { drawerState.close() }
+                }
+                DrawerMenuItem("Настройки", Icons.Default.Settings) {
+                    currentTab = "settings"
+                    scope.launch { drawerState.close() }
+                }
+
                 Spacer(modifier = Modifier.weight(1f))
-                Text("Lunveil 1.0", color = Color.DarkGray, fontSize = 12.sp, modifier = Modifier.padding(20.dp))
+                Text(
+                    "Lunveil 1.0",
+                    color = Color.DarkGray,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(20.dp)
+                )
             }
         }
     ) {
@@ -225,30 +329,74 @@ fun MainApp() {
             },
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    NavigationBarItem(icon = { Icon(Icons.Default.Email, null) }, label = { Text("Чаты") }, selected = currentTab == "chats", onClick = { currentTab = "chats" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Поиск") }, selected = currentTab == "search", onClick = { currentTab = "search" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    
                     NavigationBarItem(
-                        icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) }, 
-                        label = { Text("Создать") }, 
-                        selected = false, 
-                        onClick = { showCreateSheet = true }, 
+                        icon = { Icon(Icons.Default.Email, null) },
+                        label = { Text("Чаты") },
+                        selected = currentTab == "chats",
+                        onClick = { currentTab = "chats" },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
                     )
-                    
-                    NavigationBarItem(icon = { Icon(Icons.Default.Notifications, null) }, label = { Text("Активность") }, selected = currentTab == "activity", onClick = { currentTab = "activity" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.AccountCircle, null) }, label = { Text("Профиль") }, selected = currentTab == "profile", onClick = { currentTab = "profile" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Search, null) },
+                        label = { Text("Поиск") },
+                        selected = currentTab == "search",
+                        onClick = { currentTab = "search" },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) },
+                        label = { Text("Создать") },
+                        selected = false,
+                        onClick = { showCreateSheet = true },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Notifications, null) },
+                        label = { Text("Активность") },
+                        selected = currentTab == "activity",
+                        onClick = { currentTab = "activity" },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.AccountCircle, null) },
+                        label = { Text("Профиль") },
+                        selected = currentTab == "profile",
+                        onClick = { currentTab = "profile" },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                    )
                 }
             },
             containerColor = Color.Transparent
         ) { padding ->
             Box(modifier = Modifier.padding(padding)) {
                 when (currentTab) {
-                    "chats" -> ChatListScreen(myHardwareId = myHardwareId, onChatClick = { id, name -> activeChatId = id; activeChatName = name })
+                    "chats" -> ChatListScreen(
+                        myHardwareId = myHardwareId,
+                        onChatClick = { id, name ->
+                            activeChatId = id
+                            activeChatName = name
+                        }
+                    )
                     "search" -> SearchScreen(onUserClick = { id -> viewUserProfileId = id })
-                    "profile" -> MyProfileScreen(myHardwareId = myHardwareId, myPublicId = myPublicId, myNickname = myNickname, myRealName = myRealName, myBio = myBio, onSave = { n, r, b -> myNickname = n; myRealName = r; myBio = b })
+                    "profile" -> MyProfileScreen(
+                        myHardwareId = myHardwareId,
+                        myPublicId = myPublicId,
+                        myNickname = myNickname,
+                        myRealName = myRealName,
+                        myBio = myBio,
+                        onSave = { n, r, b ->
+                            myNickname = n
+                            myRealName = r
+                            myBio = b
+                        }
+                    )
                     "settings" -> SettingsScreen()
-                    "activity" -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Нет новых уведомлений", color = Color.Gray) }
+                    "activity" -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Нет новых уведомлений", color = Color.Gray)
+                    }
                 }
             }
         }
@@ -258,13 +406,26 @@ fun MainApp() {
 @Composable
 fun SettingsScreen() {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Настройки", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
-        Text("Здесь будут настройки приложения (темы, приватность, уведомления).", color = Color.Gray)
+        Text(
+            "Настройки",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+        Text(
+            "Здесь будут настройки приложения (темы, приватность, уведомления).",
+            color = Color.Gray
+        )
     }
 }
 
 @Composable
-fun DrawerMenuItem(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+fun DrawerMenuItem(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
     NavigationDrawerItem(
         label = { Text(title, color = Color.White) },
         icon = { Icon(icon, contentDescription = null, tint = Lilac) },
