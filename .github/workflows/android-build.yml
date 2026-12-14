@@ -1,5 +1,9 @@
 name: Build APK
-on: [push]
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,5 +23,5 @@ jobs:
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: lunami-debug-apk
+        name: lunveil-debug-apk
         path: app/build/outputs/apk/debug/*.apk
