@@ -2,28 +2,12 @@ package com.vadimus.lunami
 
 import android.content.Context
 import android.media.MediaDrm
-import com.google.firebase.auth.FirebaseAuth
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.random.Random
 
 class DeviceAuth(private val context: Context) {
-
     private val prefs = context.getSharedPreferences("lunveil_prefs", Context.MODE_PRIVATE)
-
-    // Асинхронно гарантируем, что пользователь вошёл в Firebase (или уже был)
-    fun ensureAuth(onReady: () -> Unit) {
-        val auth = FirebaseAuth.getInstance()
-        if (auth.currentUser != null) {
-            onReady()
-        } else {
-            auth.signInAnonymously()
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) onReady()
-                    // если ошибка сети/сервера — колбэк не вызовем, но и UI не повиснем
-                }
-        }
-    }
 
     fun getHardwareId(): String {
         val savedId = prefs.getString("my_hardware_id", null)
@@ -34,13 +18,11 @@ class DeviceAuth(private val context: Context) {
             val mediaDrm = MediaDrm(widevineUuid)
             val deviceUniqueIdArray = mediaDrm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
             mediaDrm.close()
-
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(deviceUniqueIdArray)
                 .joinToString("") { "%02x".format(it) }
                 .uppercase()
                 .substring(0, 16)
-
             prefs.edit().putString("my_hardware_id", hash).apply()
             hash
         } catch (e: Exception) {
@@ -48,13 +30,11 @@ class DeviceAuth(private val context: Context) {
                 context.contentResolver,
                 android.provider.Settings.Secure.ANDROID_ID
             ) ?: UUID.randomUUID().toString()
-
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(androidId.toByteArray())
                 .joinToString("") { "%02x".format(it) }
                 .uppercase()
                 .substring(0, 16)
-
             prefs.edit().putString("my_hardware_id", hash).apply()
             hash
         }
