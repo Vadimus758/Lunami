@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +41,6 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
-// --- КАСТОМНАЯ ИКОНКА QR С БУКВОЙ L ---
 @Composable
 fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     Canvas(modifier = modifier) {
@@ -50,7 +51,6 @@ fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
         val innerPad = sqSize * 0.3f
         val strokeWidth = w * 0.12f
 
-        // Функция для рисования квадрата с вырезом внутри (как в QR-коде)
         fun drawSquareWithHole(x: Float, y: Float) {
             val path = Path().apply {
                 fillType = PathFillType.EvenOdd
@@ -60,24 +60,17 @@ fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
             drawPath(path, color)
         }
 
-        // Верхний левый
         drawSquareWithHole(pad, pad)
-        // Верхний правый
         drawSquareWithHole(w - pad - sqSize, pad)
-        // Нижний левый
         drawSquareWithHole(pad, h - pad - sqSize)
 
-        // Нижний правый - буква L
         val lX = w - pad - sqSize
         val lY = h - pad - sqSize
-        
         drawPath(
             path = Path().apply {
-                // Вертикальная линия
                 moveTo(lX, lY)
                 lineTo(lX + strokeWidth, lY)
                 lineTo(lX + strokeWidth, lY + sqSize - strokeWidth)
-                // Горизонтальная линия
                 lineTo(lX + sqSize, lY + sqSize - strokeWidth)
                 lineTo(lX + sqSize, lY + sqSize)
                 lineTo(lX, lY + sqSize)
@@ -88,7 +81,6 @@ fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     }
 }
 
-// --- КРАСИВЫЙ QR-КОД В ФОРМЕ ЛУНЫ (В ПРОФИЛЕ) ---
 @Composable
 fun MoonQrCode(text: String) {
     val bitmap = remember(text) {
@@ -119,7 +111,7 @@ fun MoonQrCode(text: String) {
                 style = Fill
             )
         }
-        
+
         Box(
             modifier = Modifier
                 .size(200.dp)
@@ -142,6 +134,7 @@ fun MyProfileScreen(
     onSave: (String, String, String) -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
+    val context = LocalContext.current
     var editNickname by remember { mutableStateOf(myNickname) }
     var editRealName by remember { mutableStateOf(myRealName) }
     var editBio by remember { mutableStateOf(myBio) }
@@ -169,7 +162,7 @@ fun MyProfileScreen(
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("Мой профиль", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
-        
+
         Box(modifier = Modifier.align(Alignment.CenterHorizontally).size(100.dp).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
             Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
         }
@@ -182,7 +175,7 @@ fun MyProfileScreen(
         ) {
             Text("Показать мой QR-код")
         }
-        
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Text("Имя и Фамилия (видят все):", color = Color.Gray, fontSize = 12.sp)
@@ -201,11 +194,14 @@ fun MyProfileScreen(
             onClick = {
                 db.collection("users").document(myHardwareId)
                     .set(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio), SetOptions.merge())
-                    .addOnSuccessListener { onSave(editNickname, editRealName, editBio) }
+                    .addOnSuccessListener {
+                        onSave(editNickname, editRealName, editBio)
+                        Toast.makeText(context, "Профиль сохранён", Toast.LENGTH_SHORT).show()
+                    }
             },
             modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
         ) { Text("Сохранить изменения", color = Color.White) }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
         Text("Ваш Lunveil ID: $myPublicId", color = VioletColor, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
@@ -240,8 +236,7 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            
-            // НАША НОВАЯ КНОПКА С ИКОНКОЙ L
+
             IconButton(
                 onClick = {
                     val options = ScanOptions()
@@ -256,16 +251,16 @@ fun SearchScreen(onUserClick: (String) -> Unit) {
                 LunveilQrIcon(modifier = Modifier.size(24.dp), color = Color.White)
             }
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
+
         Button(
             onClick = {
                 if (searchQuery.isNotBlank()) {
                     isSearching = true
                     searchResults.clear()
                     val queryTrimmed = searchQuery.trim()
-                    
+
                     db.collection("users").whereEqualTo("publicId", queryTrimmed).get().addOnSuccessListener { idResult ->
                         for (doc in idResult) {
                             searchResults.add(Pair(doc.id, doc.getString("nickname") ?: "Без имени"))
@@ -331,21 +326,21 @@ fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> 
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         IconButton(onClick = onBack) { Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White) }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
+
         Box(modifier = Modifier.align(Alignment.CenterHorizontally).size(120.dp).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
             Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(70.dp))
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
+
         Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text(nickname, color = VioletColor, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text("ID: $publicId", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        
+
         Spacer(modifier = Modifier.height(24.dp))
-        
+
         if (bio.isNotBlank()) {
             Text("О себе:", color = Color.Gray, fontSize = 12.sp)
             Text(bio, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp, bottom = 24.dp))
@@ -365,7 +360,8 @@ fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> 
                         chatData["lastTimestamp"] = System.currentTimeMillis()
                     }
                     chatRef.set(chatData, SetOptions.merge()).addOnSuccessListener {
-                        onStartChat(chatRoomId, nickname)
+                        val display = name.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: nickname
+                        onStartChat(chatRoomId, display)
                     }
                 }
             },
