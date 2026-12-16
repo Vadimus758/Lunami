@@ -139,6 +139,14 @@ fun MyProfileScreen(
     var editRealName by remember { mutableStateOf(myRealName) }
     var editBio by remember { mutableStateOf(myBio) }
     var showQrCode by remember { mutableStateOf(false) }
+    var isInvisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        db.collection("users").document(myHardwareId).get()
+            .addOnSuccessListener { doc ->
+                isInvisible = doc.getBoolean("isInvisible") ?: false
+            }
+    }
 
     if (showQrCode) {
         AlertDialog(
@@ -188,6 +196,34 @@ fun MyProfileScreen(
 
         Text("О себе:", color = Color.Gray, fontSize = 12.sp)
         OutlinedTextField(value = editBio, onValueChange = { editBio = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Невидимка (скрыть статус)",
+                color = Color.White,
+                fontSize = 16.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = isInvisible,
+                onCheckedChange = { checked ->
+                    isInvisible = checked
+                    db.collection("users").document(myHardwareId)
+                        .update("isInvisible", checked)
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = VioletColor,
+                    uncheckedThumbColor = Color.Gray,
+                    uncheckedTrackColor = Raised
+                )
+            )
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
@@ -312,6 +348,8 @@ fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> 
     var nickname by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var publicId by remember { mutableStateOf("") }
+    var isInvisible by remember { mutableStateOf(false) }
+    var lastSeen by remember { mutableStateOf(0L) }
 
     LaunchedEffect(targetUserId) {
         db.collection("users").document(targetUserId).get().addOnSuccessListener { doc: DocumentSnapshot ->
@@ -320,6 +358,8 @@ fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> 
                 nickname = doc.getString("nickname") ?: ""
                 bio = doc.getString("bio") ?: ""
                 publicId = doc.getString("publicId") ?: ""
+                isInvisible = doc.getBoolean("isInvisible") ?: false
+                lastSeen = readLong(doc.get("lastSeen"))
             }
         }
     }
@@ -337,7 +377,8 @@ fun UserProfileScreen(targetUserId: String, myHardwareId: String, onBack: () -> 
 
         Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text(nickname, color = VioletColor, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text("ID: $publicId", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(getStatusText(isInvisible, lastSeen), color = Color.Gray, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("ID: $publicId", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
 
         Spacer(modifier = Modifier.height(24.dp))
 
