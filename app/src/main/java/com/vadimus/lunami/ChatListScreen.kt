@@ -51,12 +51,18 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
 
                             db.collection("users").document(otherId).get()
                                 .addOnSuccessListener { userDoc ->
-                                    val name = userDoc.getString("nickname") ?: "Неизвестный"
+                                    val nickname = userDoc.getString("nickname") ?: "Неизвестный"
+                                    val realName = userDoc.getString("realName") ?: ""
+                                    val displayName = realName.trim()
+                                        .split(" ")
+                                        .firstOrNull()
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: nickname
                                     chatList.removeAll { it.chatId == doc.id }
                                     chatList.add(
                                         ChatItem(
                                             chatId = doc.id,
-                                            otherUserName = name,
+                                            otherUserName = displayName,
                                             lastMessage = lastMsg,
                                             lastSenderName = lastSenderName,
                                             lastTimestamp = lastTime,
