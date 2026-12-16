@@ -37,6 +37,7 @@ fun ChatRoomScreen(
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     var otherLastReadTime by remember { mutableStateOf(0L) }
+    var otherStatus by remember { mutableStateOf("") }
 
     val myDisplayName = myRealName.trim()
         .split(" ")
@@ -65,6 +66,13 @@ fun ChatRoomScreen(
                         val readMap = doc.get("lastReadTime") as? Map<*, *>
                         val raw = readMap?.get(otherId) ?: doc.get("lastReadTime.$otherId")
                         otherLastReadTime = readLong(raw)
+
+                        db.collection("users").document(otherId).get()
+                            .addOnSuccessListener { userDoc ->
+                                val isInv = userDoc.getBoolean("isInvisible") ?: false
+                                val lastSeen = readLong(userDoc.get("lastSeen"))
+                                otherStatus = getStatusText(isInv, lastSeen)
+                            }
                     }
                 }
             }
@@ -112,7 +120,12 @@ fun ChatRoomScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
             }
-            Text(chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text(chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                if (otherStatus.isNotBlank()) {
+                    Text(otherStatus, color = Color.Gray, fontSize = 12.sp)
+                }
+            }
         }
 
         val reversedMessages = messages.reversed()
