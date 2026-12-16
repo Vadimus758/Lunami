@@ -30,6 +30,7 @@ fun ChatRoomScreen(
     myRealName: String,
     chatRoomId: String,
     chatName: String,
+    isAppForeground: Boolean,
     onBack: () -> Unit
 ) {
     val db = remember { FirebaseFirestore.getInstance() }
@@ -38,6 +39,7 @@ fun ChatRoomScreen(
     val listState = rememberLazyListState()
     var otherLastReadTime by remember { mutableStateOf(0L) }
     var otherStatus by remember { mutableStateOf("") }
+    val foregroundState = rememberUpdatedState(isAppForeground)
 
     val myDisplayName = myRealName.trim()
         .split(" ")
@@ -50,9 +52,7 @@ fun ChatRoomScreen(
         if (messages.isNotEmpty()) {
             val atBottom = listState.firstVisibleItemIndex == 0 &&
                     listState.firstVisibleItemScrollOffset < 100
-            if (atBottom) {
-                listState.scrollToItem(0)
-            }
+            if (atBottom) listState.scrollToItem(0)
         }
     }
 
@@ -70,8 +70,9 @@ fun ChatRoomScreen(
                         db.collection("users").document(otherId).get()
                             .addOnSuccessListener { userDoc ->
                                 val isInv = userDoc.getBoolean("isInvisible") ?: false
+                                val isOnline = userDoc.getBoolean("isOnline") ?: false
                                 val lastSeen = readLong(userDoc.get("lastSeen"))
-                                otherStatus = getStatusText(isInv, lastSeen)
+                                otherStatus = getStatusText(isInv, lastSeen, isOnline)
                             }
                     }
                 }
@@ -95,15 +96,27 @@ fun ChatRoomScreen(
                             )
                         )
                     }
-
-                    db.collection("chats").document(chatRoomId).update(
-                        mapOf(
-                            "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp(),
-                            "unreadCounts.$myHardwareId" to 0L
+                    if (foregroundState.value) {
+                        db.collection("chats").document(chatRoomId).update(
+                            mapOf(
+                                "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp(),
+                                "unreadCounts.$myHardwareId" to 0L
+                            )
                         )
-                    )
+                    }
                 }
             }
+    }
+
+    LaunchedEffect(isAppForeground, chatRoomId) {
+        if (isAppForeground) {
+            db.collection("chats").document(chatRoomId).update(
+                mapOf(
+                    "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp(),
+                    "unreadCounts.$myHardwareId" to 0L
+                )
+            )
+        }
     }
 
     Column(
@@ -117,9 +130,7 @@ fun ChatRoomScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
-            }
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White) }
             Column {
                 Text(chatName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 if (otherStatus.isNotBlank()) {
@@ -143,33 +154,19 @@ fun ChatRoomScreen(
 
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     if (isOldestOfDay) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Surface(color = Raised, shape = RoundedCornerShape(12.dp)) {
-                                Text(
-                                    getFormattedDate(message.timestamp),
-                                    color = Color.Gray,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                )
+                                Text(getFormattedDate(message.timestamp), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                             }
                         }
                     }
 
                     val isMine = message.senderId == myHardwareId
                     val bubbleColor = if (isMine) Raised else Panel
-                    val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
-                    else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
+                    val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
+                    val isRead = isMine && otherLastReadTime > 0L && message.timestamp <= otherLastReadTime
 
-                    val isRead = isMine && otherLastReadTime > 0L &&
-                            message.timestamp <= otherLastReadTime
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (isMine) Alignment.End else Alignment.Start) {
                         Text(
                             if (isMine) "Вы" else message.senderName.ifBlank { message.senderNickname },
                             color = Color.Gray,
@@ -183,10 +180,7 @@ fun ChatRoomScreen(
                             border = BorderStroke(1.dp, VioletColor.copy(alpha = 0.5f)),
                             modifier = Modifier.widthIn(max = 280.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(message.text, color = Color.White, modifier = Modifier.weight(1f, fill = false))
                                 Spacer(Modifier.width(8.dp))
                                 Text(formatTime(message.timestamp), color = Color.Gray, fontSize = 10.sp)
@@ -231,8 +225,7 @@ fun ChatRoomScreen(
                             "timestamp" to FieldValue.serverTimestamp()
                         )
 
-                        db.collection("chats").document(chatRoomId)
-                            .collection("messages").add(messageData)
+                        db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
 
                         db.collection("chats").document(chatRoomId).get()
                             .addOnSuccessListener { chatDoc ->
@@ -246,9 +239,7 @@ fun ChatRoomScreen(
                                     "unreadCounts.$myHardwareId" to 0L,
                                     "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp()
                                 )
-                                if (otherId != null) {
-                                    updates["unreadCounts.$otherId"] = FieldValue.increment(1)
-                                }
+                                if (otherId != null) updates["unreadCounts.$otherId"] = FieldValue.increment(1)
                                 db.collection("chats").document(chatRoomId).update(updates)
                             }
 
@@ -256,9 +247,7 @@ fun ChatRoomScreen(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
-            ) {
-                Text("Отправить", color = Color.White)
-            }
+            ) { Text("Отправить", color = Color.White) }
         }
     }
 }
