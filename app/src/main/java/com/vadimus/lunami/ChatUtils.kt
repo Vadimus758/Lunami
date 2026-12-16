@@ -66,3 +66,14 @@ fun readInt(value: Any?): Int {
         else -> 0
     }
 }
+
+fun getStatusText(isInvisible: Boolean, lastSeen: Long): String {
+    if (isInvisible) return "Скрыт(а)"
+    if (lastSeen <= 0L) return "Не в сети"
+    val diff = System.currentTimeMillis() - lastSeen
+    return when {
+        diff < 2 * 60 * 1000 -> "В сети"
+        diff < 60 * 60 * 1000 -> "Был(а) недавно"
+        else -> "Не в сети"
+    }
+}
