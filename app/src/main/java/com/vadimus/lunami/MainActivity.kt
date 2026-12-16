@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -42,6 +43,7 @@ data class ChatMessage(
     val text: String = "",
     val senderId: String = "",
     val senderNickname: String = "",
+    val senderName: String = "",
     val timestamp: Long = 0L
 )
 
@@ -184,11 +186,23 @@ fun MainApp() {
     }
 
     if (activeChatId != null) {
-        ChatRoomScreen(myHardwareId = myHardwareId, myNickname = myNickname, chatRoomId = activeChatId!!, chatName = activeChatName, onBack = { activeChatId = null })
+        ChatRoomScreen(
+            myHardwareId = myHardwareId,
+            myNickname = myNickname,
+            myRealName = myRealName,
+            chatRoomId = activeChatId!!,
+            chatName = activeChatName,
+            onBack = { activeChatId = null }
+        )
         return
     }
     if (viewUserProfileId != null) {
-        UserProfileScreen(targetUserId = viewUserProfileId!!, myHardwareId = myHardwareId, onBack = { viewUserProfileId = null }, onStartChat = { id, name -> viewUserProfileId = null; activeChatId = id; activeChatName = name })
+        UserProfileScreen(
+            targetUserId = viewUserProfileId!!,
+            myHardwareId = myHardwareId,
+            onBack = { viewUserProfileId = null },
+            onStartChat = { id, name -> viewUserProfileId = null; activeChatId = id; activeChatName = name }
+        )
         return
     }
 
@@ -226,12 +240,24 @@ fun MainApp() {
                 )
             },
             bottomBar = {
-                NavigationBar(containerColor = Panel) {
-                    NavigationBarItem(icon = { Icon(Icons.Default.Email, null) }, label = { Text("Чаты") }, selected = currentTab == "chats", onClick = { currentTab = "chats" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Поиск") }, selected = currentTab == "search", onClick = { currentTab = "search" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) }, label = { Text("Создать") }, selected = false, onClick = { showCreateSheet = true }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.Notifications, null) }, label = { Text("Активность") }, selected = currentTab == "activity", onClick = { currentTab = "activity" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    NavigationBarItem(icon = { Icon(Icons.Default.AccountCircle, null) }, label = { Text("Профиль") }, selected = currentTab == "profile", onClick = { currentTab = "profile" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                // --- ПАРЯЩАЯ НИЖНЯЯ ПАНЕЛЬ ---
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    NavigationBar(
+                        containerColor = Panel.copy(alpha = 0.92f),
+                        tonalElevation = 8.dp,
+                        modifier = Modifier.clip(RoundedCornerShape(28.dp))
+                    ) {
+                        NavigationBarItem(icon = { Icon(Icons.Default.Email, null) }, label = { Text("Чаты") }, selected = currentTab == "chats", onClick = { currentTab = "chats" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                        NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Поиск") }, selected = currentTab == "search", onClick = { currentTab = "search" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                        NavigationBarItem(icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) }, label = { Text("Создать") }, selected = false, onClick = { showCreateSheet = true }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                        NavigationBarItem(icon = { Icon(Icons.Default.Notifications, null) }, label = { Text("Активность") }, selected = currentTab == "activity", onClick = { currentTab = "activity" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                        NavigationBarItem(icon = { Icon(Icons.Default.AccountCircle, null) }, label = { Text("Профиль") }, selected = currentTab == "profile", onClick = { currentTab = "profile" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
+                    }
                 }
             },
             containerColor = Color.Transparent
