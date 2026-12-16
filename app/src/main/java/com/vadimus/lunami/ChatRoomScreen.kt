@@ -27,6 +27,7 @@ import com.google.firebase.firestore.QuerySnapshot
 fun ChatRoomScreen(
     myHardwareId: String,
     myNickname: String,
+    myRealName: String,
     chatRoomId: String,
     chatName: String,
     onBack: () -> Unit
@@ -37,7 +38,12 @@ fun ChatRoomScreen(
     val listState = rememberLazyListState()
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    // Автоскролл только при новом сообщении, и только если пользователь внизу
+    val myDisplayName = myRealName.trim()
+        .split(" ")
+        .firstOrNull()
+        ?.takeIf { it.isNotBlank() }
+        ?: myNickname
+
     val lastTimestamp = messages.lastOrNull()?.timestamp ?: 0L
     LaunchedEffect(lastTimestamp) {
         if (messages.isNotEmpty()) {
@@ -49,7 +55,6 @@ fun ChatRoomScreen(
         }
     }
 
-    // Слушаем время прочтения собеседником
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId)
             .addSnapshotListener { doc, error ->
@@ -65,7 +70,6 @@ fun ChatRoomScreen(
             }
     }
 
-    // Слушаем сообщения и отмечаем прочтение серверным временем
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -78,6 +82,7 @@ fun ChatRoomScreen(
                                 text = doc.getString("text") ?: "",
                                 senderId = doc.getString("senderId") ?: "",
                                 senderNickname = doc.getString("senderNickname") ?: "",
+                                senderName = doc.getString("senderName") ?: "",
                                 timestamp = readLong(doc.get("timestamp"))
                             )
                         )
@@ -153,7 +158,7 @@ fun ChatRoomScreen(
                         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
                     ) {
                         Text(
-                            if (isMine) "Вы" else message.senderNickname,
+                            if (isMine) "Вы" else message.senderName.ifBlank { message.senderNickname },
                             color = Color.Gray,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
@@ -209,6 +214,7 @@ fun ChatRoomScreen(
                             "text" to messageText,
                             "senderId" to myHardwareId,
                             "senderNickname" to myNickname,
+                            "senderName" to myDisplayName,
                             "timestamp" to FieldValue.serverTimestamp()
                         )
 
@@ -221,7 +227,7 @@ fun ChatRoomScreen(
                                 val otherId = participants?.find { it != myHardwareId } as? String
                                 val updates = hashMapOf<String, Any>(
                                     "lastMessage" to messageText,
-                                    "lastSenderName" to myNickname,
+                                    "lastSenderName" to myDisplayName,
                                     "lastSenderId" to myHardwareId,
                                     "lastTimestamp" to FieldValue.serverTimestamp(),
                                     "unreadCounts.$myHardwareId" to 0L,
