@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,9 +21,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,26 +37,19 @@ fun ChatRoomScreen(
     val listState = rememberLazyListState()
     var otherLastReadTime by remember { mutableStateOf(0L) }
 
-    val density = LocalDensity.current
-    val imeBottom = WindowInsets.ime.getBottom(density)
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { imeBottom }
-            .distinctUntilChanged()
-            .collectLatest { bottom ->
-                delay(150)
-                if (bottom > 0 && messages.isNotEmpty()) {
-                    listState.animateScrollToItem(0)
-                }
-            }
-    }
-
-    LaunchedEffect(messages.size) {
+    // Автоскролл только при новом сообщении, и только если пользователь внизу
+    val lastTimestamp = messages.lastOrNull()?.timestamp ?: 0L
+    LaunchedEffect(lastTimestamp) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(0)
+            val atBottom = listState.firstVisibleItemIndex == 0 &&
+                    listState.firstVisibleItemScrollOffset < 100
+            if (atBottom) {
+                listState.scrollToItem(0)
+            }
         }
     }
 
+    // Слушаем время прочтения собеседником
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId)
             .addSnapshotListener { doc, error ->
@@ -76,6 +65,7 @@ fun ChatRoomScreen(
             }
     }
 
+    // Слушаем сообщения и отмечаем прочтение серверным временем
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
