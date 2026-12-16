@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -93,12 +96,14 @@ fun MainApp() {
     val myHardwareId = remember { deviceAuth.getHardwareId() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var myPublicId by remember { mutableStateOf("Загрузка...") }
     var myNickname by remember { mutableStateOf("@user") }
     var myRealName by remember { mutableStateOf("") }
     var myBio by remember { mutableStateOf("") }
     var totalUnread by remember { mutableStateOf(0) }
+    var isAppForeground by remember { mutableStateOf(true) }
 
     var currentTab by remember { mutableStateOf("chats") }
     var activeChatId by remember { mutableStateOf<String?>(null) }
@@ -132,7 +137,26 @@ fun MainApp() {
         }
     }
 
-    // Загрузка/создание профиля (устойчивая к гонкам с heartbeat)
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    isAppForeground = true
+                    db.collection("users").document(myHardwareId)
+                        .set(mapOf("isOnline" to true, "lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    isAppForeground = false
+                    db.collection("users").document(myHardwareId)
+                        .set(mapOf("isOnline" to false, "lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(Unit) {
         val userRef = db.collection("users").document(myHardwareId)
         userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
@@ -150,30 +174,27 @@ fun MainApp() {
                     "nickname" to defaultNickname,
                     "realName" to "",
                     "bio" to "",
-                    "isInvisible" to false
+                    "isInvisible" to false,
+                    "isOnline" to true
                 )
                 userRef.set(userData, SetOptions.merge()).addOnSuccessListener {
                     myPublicId = newPrettyId
                     myNickname = defaultNickname
                 }
             }
+            userRef.set(mapOf("isOnline" to true, "lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
         }
     }
 
-    // Heartbeat: обновляем lastSeen каждые 30 секунд, пока приложение открыто
     LaunchedEffect(myHardwareId) {
         val userRef = db.collection("users").document(myHardwareId)
         delay(1500)
         while (true) {
-            userRef.set(
-                mapOf("lastSeen" to FieldValue.serverTimestamp()),
-                SetOptions.merge()
-            )
+            userRef.set(mapOf("lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
             delay(30_000)
         }
     }
 
-    // Счётчик непрочитанных для бейджа в меню
     LaunchedEffect(myHardwareId) {
         db.collection("chats")
             .whereArrayContains("participants", myHardwareId)
@@ -227,6 +248,7 @@ fun MainApp() {
             myRealName = myRealName,
             chatRoomId = activeChatId!!,
             chatName = activeChatName,
+            isAppForeground = isAppForeground,
             onBack = { activeChatId = null }
         )
         return
