@@ -11,14 +11,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -30,8 +28,10 @@ import androidx.core.view.WindowCompat
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 val Void = Color(0xFF090713)
@@ -132,11 +132,13 @@ fun MainApp() {
         }
     }
 
+    // Загрузка/создание профиля (устойчивая к гонкам с heartbeat)
     LaunchedEffect(Unit) {
         val userRef = db.collection("users").document(myHardwareId)
         userRef.get().addOnSuccessListener { document: DocumentSnapshot ->
-            if (document.exists()) {
-                myPublicId = document.getString("publicId") ?: "Без ID"
+            val existingPublicId = document.getString("publicId")
+            if (existingPublicId != null) {
+                myPublicId = existingPublicId
                 myNickname = document.getString("nickname") ?: "@user"
                 myRealName = document.getString("realName") ?: ""
                 myBio = document.getString("bio") ?: ""
@@ -150,16 +152,28 @@ fun MainApp() {
                     "bio" to "",
                     "isInvisible" to false
                 )
-                userRef.set(userData).addOnSuccessListener {
+                userRef.set(userData, SetOptions.merge()).addOnSuccessListener {
                     myPublicId = newPrettyId
                     myNickname = defaultNickname
                 }
             }
-            userRef.update("lastSeen", FieldValue.serverTimestamp())
         }
     }
 
-    // Считаем общее количество непрочитанных для бейджа в меню
+    // Heartbeat: обновляем lastSeen каждые 30 секунд, пока приложение открыто
+    LaunchedEffect(myHardwareId) {
+        val userRef = db.collection("users").document(myHardwareId)
+        delay(1500)
+        while (true) {
+            userRef.set(
+                mapOf("lastSeen" to FieldValue.serverTimestamp()),
+                SetOptions.merge()
+            )
+            delay(30_000)
+        }
+    }
+
+    // Счётчик непрочитанных для бейджа в меню
     LaunchedEffect(myHardwareId) {
         db.collection("chats")
             .whereArrayContains("participants", myHardwareId)
@@ -263,24 +277,11 @@ fun MainApp() {
                 )
             },
             bottomBar = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
-                ) {
-                    NavigationBar(
-                        containerColor = Panel.copy(alpha = 0.92f),
-                        tonalElevation = 8.dp,
-                        modifier = Modifier.clip(RoundedCornerShape(28.dp))
-                    ) {
-                        NavigationBarItem(icon = { Icon(Icons.Default.Email, null) }, label = { Text("Чаты") }, selected = currentTab == "chats", onClick = { currentTab = "chats" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                        NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Поиск") }, selected = currentTab == "search", onClick = { currentTab = "search" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                        NavigationBarItem(icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) }, label = { Text("Создать") }, selected = false, onClick = { showCreateSheet = true }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                        NavigationBarItem(icon = { Icon(Icons.Default.Notifications, null) }, label = { Text("Активность") }, selected = currentTab == "activity", onClick = { currentTab = "activity" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                        NavigationBarItem(icon = { Icon(Icons.Default.AccountCircle, null) }, label = { Text("Профиль") }, selected = currentTab == "profile", onClick = { currentTab = "profile" }, colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor))
-                    }
-                }
+                BottomNavBar(
+                    currentTab = currentTab,
+                    onTabClick = { currentTab = it },
+                    onCreateClick = { showCreateSheet = true }
+                )
             },
             containerColor = Color.Transparent
         ) { padding ->
