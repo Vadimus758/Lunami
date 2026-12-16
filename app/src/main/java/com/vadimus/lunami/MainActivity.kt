@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -145,13 +146,15 @@ fun MainApp() {
                     "publicId" to newPrettyId,
                     "nickname" to defaultNickname,
                     "realName" to "",
-                    "bio" to ""
+                    "bio" to "",
+                    "isInvisible" to false
                 )
                 userRef.set(userData).addOnSuccessListener {
                     myPublicId = newPrettyId
                     myNickname = defaultNickname
                 }
             }
+            userRef.update("lastSeen", FieldValue.serverTimestamp())
         }
     }
 
@@ -240,7 +243,6 @@ fun MainApp() {
                 )
             },
             bottomBar = {
-                // --- ПАРЯЩАЯ НИЖНЯЯ ПАНЕЛЬ ---
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
