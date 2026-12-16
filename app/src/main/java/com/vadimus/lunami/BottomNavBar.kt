@@ -52,7 +52,7 @@ fun BottomNavBar(
             )
             NavigationBarItem(
                 icon = { Icon(Icons.Default.Notifications, null) },
-                label = { NavLabel("Актив") },
+                label = { NavLabel("Активность") },
                 selected = currentTab == "activity",
                 onClick = { onTabClick("activity") },
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
@@ -72,9 +72,10 @@ fun BottomNavBar(
 private fun NavLabel(text: String) {
     Text(
         text = text,
-        fontSize = 10.sp,
+        fontSize = 9.sp,
         maxLines = 1,
         softWrap = false,
+        letterSpacing = 0.sp,
         textAlign = TextAlign.Center
     )
 }
