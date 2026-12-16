@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -98,6 +98,7 @@ fun MainApp() {
     var myNickname by remember { mutableStateOf("@user") }
     var myRealName by remember { mutableStateOf("") }
     var myBio by remember { mutableStateOf("") }
+    var totalUnread by remember { mutableStateOf(0) }
 
     var currentTab by remember { mutableStateOf("chats") }
     var activeChatId by remember { mutableStateOf<String?>(null) }
@@ -158,6 +159,23 @@ fun MainApp() {
         }
     }
 
+    // Считаем общее количество непрочитанных для бейджа в меню
+    LaunchedEffect(myHardwareId) {
+        db.collection("chats")
+            .whereArrayContains("participants", myHardwareId)
+            .addSnapshotListener { snap, _ ->
+                if (snap != null) {
+                    var sum = 0
+                    for (doc in snap.documents) {
+                        val map = doc.get("unreadCounts") as? Map<*, *>
+                        val raw = map?.get(myHardwareId) ?: doc.get("unreadCounts.$myHardwareId")
+                        sum += readInt(raw)
+                    }
+                    totalUnread = sum
+                }
+            }
+    }
+
     if (showCreateSheet) {
         ModalBottomSheet(onDismissRequest = { showCreateSheet = false }, containerColor = Panel) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -213,23 +231,25 @@ fun MainApp() {
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = Panel) {
-                Row(modifier = Modifier.fillMaxWidth().padding(20.dp).clickable { currentTab = "profile"; scope.launch { drawerState.close() } }, verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(60.dp).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(40.dp))
+                AppDrawerContent(
+                    myPublicId = myPublicId,
+                    myNickname = myNickname,
+                    myRealName = myRealName,
+                    currentTab = currentTab,
+                    totalUnread = totalUnread,
+                    onItemClick = { tab ->
+                        currentTab = tab
+                        scope.launch { drawerState.close() }
+                    },
+                    onInvite = {
+                        val shareText = "Присоединяйся в Lunveil! Мой ID: $myPublicId"
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Пригласить друга"))
                     }
-                    Spacer(Modifier.width(16.dp))
-                    Column {
-                        Text(myRealName.ifBlank { "Пользователь" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(myNickname, color = Lilac, fontSize = 14.sp)
-                        Text("ID: $myPublicId", color = Color.Gray, fontSize = 12.sp)
-                    }
-                }
-                HorizontalDivider(color = Raised)
-                DrawerMenuItem("Чаты", Icons.Default.Email) { currentTab = "chats"; scope.launch { drawerState.close() } }
-                DrawerMenuItem("Поиск", Icons.Default.Search) { currentTab = "search"; scope.launch { drawerState.close() } }
-                DrawerMenuItem("Настройки", Icons.Default.Settings) { currentTab = "settings"; scope.launch { drawerState.close() } }
-                Spacer(Modifier.weight(1f))
-                Text("Lunveil 1.0", color = Color.DarkGray, fontSize = 12.sp, modifier = Modifier.padding(20.dp))
+                )
             }
         }
     ) {
@@ -283,15 +303,4 @@ fun SettingsScreen() {
         Text("Настройки", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
         Text("Здесь будут настройки приложения (темы, приватность, уведомления).", color = Color.Gray)
     }
-}
-
-@Composable
-fun DrawerMenuItem(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    NavigationDrawerItem(
-        label = { Text(title, color = Color.White) },
-        icon = { Icon(icon, contentDescription = null, tint = Lilac) },
-        selected = false,
-        onClick = onClick,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-    )
 }
