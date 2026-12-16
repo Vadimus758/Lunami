@@ -198,8 +198,7 @@ fun DrawerMenuItem(
         },
         icon = { Icon(icon, contentDescription = null, tint = if (enabled) Lilac else Color.Gray) },
         selected = selected,
-        onClick = onClick,
-        enabled = enabled,
+        onClick = if (enabled) onClick else { {} },
         badge = if (badge > 0) {
             {
                 Box(
