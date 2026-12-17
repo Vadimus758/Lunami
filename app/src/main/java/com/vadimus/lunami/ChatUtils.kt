@@ -13,8 +13,13 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
-fun MoonStatus(isRead: Boolean, modifier: Modifier = Modifier) {
-    val color = if (isRead) VioletColor else Color.White
+fun MoonStatus(isRead: Boolean, onViolet: Boolean = false, modifier: Modifier = Modifier) {
+    val color = when {
+        onViolet && isRead -> Color.White
+        onViolet && !isRead -> Color.White.copy(alpha = 0.35f)
+        !onViolet && isRead -> VioletColor
+        else -> Color.White
+    }
     Canvas(modifier = modifier.size(18.dp)) {
         val w = size.width
         val h = size.height
