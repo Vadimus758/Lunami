@@ -42,7 +42,8 @@ fun ChatRoomScreen(
     val listState = rememberLazyListState()
     var otherLastReadTime by remember { mutableStateOf(0L) }
     var otherId by remember { mutableStateOf<String?>(null) }
-    var otherPublicId by remember { mutableStateOf("") }
+    var otherRealName by remember { mutableStateOf("") }
+    var otherNickname by remember { mutableStateOf("") }
     var otherIsInvisible by remember { mutableStateOf(false) }
     var otherIsOnline by remember { mutableStateOf(false) }
     var otherLastSeen by remember { mutableStateOf(0L) }
@@ -86,7 +87,8 @@ fun ChatRoomScreen(
             db.collection("users").document(oid)
                 .addSnapshotListener { userDoc, error ->
                     if (error == null && userDoc != null && userDoc.exists()) {
-                        otherPublicId = userDoc.getString("publicId") ?: ""
+                        otherRealName = userDoc.getString("realName") ?: ""
+                        otherNickname = userDoc.getString("nickname") ?: ""
                         otherIsInvisible = userDoc.getBoolean("isInvisible") ?: false
                         otherIsOnline = userDoc.getBoolean("isOnline") ?: false
                         otherLastSeen = readLong(userDoc.get("lastSeen"))
@@ -104,20 +106,15 @@ fun ChatRoomScreen(
         }
     }
 
+    val otherDisplayName = remember(otherRealName, otherNickname, chatName) {
+        otherRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() }
+            ?: otherNickname.ifBlank { chatName }
+    }
+
     val otherStatusText = remember(
         otherId, otherIsInvisible, otherIsOnline, otherLastSeen, tick
     ) {
         if (otherId == null) "" else getStatusText(otherIsInvisible, otherLastSeen, otherIsOnline)
-    }
-
-    val subtitle = remember(otherPublicId, otherStatusText) {
-        buildString {
-            if (otherPublicId.isNotBlank()) append("ID: $otherPublicId")
-            if (otherStatusText.isNotBlank()) {
-                if (isNotEmpty()) append(" • ")
-                append(otherStatusText)
-            }
-        }
     }
 
     LaunchedEffect(chatRoomId) {
@@ -187,9 +184,14 @@ fun ChatRoomScreen(
             }
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(chatName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                if (subtitle.isNotBlank()) {
-                    Text(subtitle, color = Color.Gray, fontSize = 11.sp)
+                Text(
+                    otherDisplayName,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (otherStatusText.isNotBlank()) {
+                    Text(otherStatusText, color = Color.Gray, fontSize = 12.sp)
                 }
             }
         }
