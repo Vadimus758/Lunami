@@ -1,17 +1,28 @@
 package com.vadimus.lunami
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import java.util.Locale
 
 @Composable
 fun ChatBubble(
@@ -23,11 +34,10 @@ fun ChatBubble(
     val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
     else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
     val border: BorderStroke? = if (isMine) null else BorderStroke(1.dp, Raised)
+    val timeColor = if (isMine) Color.White.copy(alpha = 0.7f) else Color.Gray
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
     ) {
         Text(
@@ -42,26 +52,103 @@ fun ChatBubble(
             border = border,
             modifier = Modifier.widthIn(max = 280.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = message.text,
-                    color = Color.White,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = formatTime(message.timestamp),
-                    color = if (isMine) Color.White.copy(alpha = 0.7f) else Color.Gray,
-                    fontSize = 10.sp
-                )
-                if (isMine) {
-                    Spacer(Modifier.width(6.dp))
-                    MoonStatus(isRead = isRead, onViolet = true)
+            when {
+                message.type == "image" && message.fileUrl.isNotBlank() -> {
+                    Column(modifier = Modifier.padding(6.dp)) {
+                        AsyncImage(
+                            model = message.fileUrl,
+                            contentDescription = "Фото",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .width(220.dp)
+                                .heightIn(min = 120.dp, max = 280.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Raised)
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
+                            if (isMine) {
+                                Spacer(Modifier.width(6.dp))
+                                MoonStatus(isRead = isRead, onViolet = true)
+                            }
+                        }
+                    }
+                }
+                message.type == "file" && message.fileUrl.isNotBlank() -> {
+                    val uriHandler = LocalUriHandler.current
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.clickable { uriHandler.openUri(message.fileUrl) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.List,
+                                contentDescription = null,
+                                tint = if (isMine) Color.White else Lilac,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.widthIn(max = 190.dp)) {
+                                Text(
+                                    text = message.fileName.ifBlank { "Файл" },
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (message.fileSize > 0) {
+                                    Text(
+                                        text = formatFileSize(message.fileSize),
+                                        color = timeColor,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
+                            if (isMine) {
+                                Spacer(Modifier.width(6.dp))
+                                MoonStatus(isRead = isRead, onViolet = true)
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = message.text,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
+                        if (isMine) {
+                            Spacer(Modifier.width(6.dp))
+                            MoonStatus(isRead = isRead, onViolet = true)
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+private fun formatFileSize(bytes: Long): String {
+    val kb = bytes / 1024.0
+    return if (kb < 1024) String.format(Locale.getDefault(), "%.1f КБ", kb)
+    else String.format(Locale.getDefault(), "%.1f МБ", kb / 1024.0)
 }
