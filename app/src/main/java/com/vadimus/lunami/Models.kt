@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 data class ChatMessage(
+    val id: String = "",
     val text: String = "",
     val senderId: String = "",
     val senderNickname: String = "",
@@ -9,7 +10,10 @@ data class ChatMessage(
     val type: String = "text",
     val fileUrl: String = "",
     val fileName: String = "",
-    val fileSize: Long = 0L
+    val fileSize: Long = 0L,
+    val replyToText: String = "",
+    val replyToSender: String = "",
+    val editedAt: Long = 0L
 )
 
 data class ChatItem(
@@ -19,5 +23,6 @@ data class ChatItem(
     val lastSenderName: String = "",
     val lastTimestamp: Long = 0L,
     val unreadCount: Int = 0,
-    val lastSenderId: String = ""
+    val lastSenderId: String = "",
+    val otherAvatarUrl: String = ""
 )
