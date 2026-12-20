@@ -1,22 +1,23 @@
 package com.vadimus.lunami
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,31 +34,76 @@ fun RecoveryKeyInputScreen(
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF090713), Color(0xFF130E23), Color(0xFF2A1B4D))
-                )
-            )
-            .padding(24.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            IconButton(onClick = onBack) {
+    AuthBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Panel.copy(alpha = 0.75f))
+            ) {
                 Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
             }
 
-            Spacer(Modifier.height(16.dp))
-            Text("Восстановление", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(120.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(VioletColor.copy(alpha = 0.42f), Color.Transparent)
+                        ),
+                        radius = size.width * 0.75f,
+                        center = Offset(size.width / 2f, size.height / 2f)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .background(Panel)
+                        .border(2.dp, VioletColor.copy(alpha = 0.75f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = Lilac,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            Text(
+                "Восстановление",
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 "Введите ключ восстановления, который вы сохранили при первом входе.",
                 color = Color.Gray,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(32.dp))
+
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it.uppercase() },
@@ -65,20 +111,35 @@ fun RecoveryKeyInputScreen(
                 placeholder = { Text("XXXX-XXXX-XXXX", color = Color.Gray) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
+                textStyle = LocalTextStyle.current.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    letterSpacing = 2.sp
+                ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VioletColor,
                     unfocusedBorderColor = Raised,
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
-                    cursorColor = VioletColor
+                    cursorColor = VioletColor,
+                    focusedContainerColor = Panel,
+                    unfocusedContainerColor = Panel
                 )
             )
+
             if (error.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(error, color = Color(0xFFFF647D), fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    error,
+                    color = Color(0xFFFF647D),
+                    fontSize = 12.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
 
             Spacer(Modifier.height(24.dp))
+
             Button(
                 onClick = {
                     if (key.isBlank() || loading) return@Button
@@ -100,7 +161,7 @@ fun RecoveryKeyInputScreen(
                         }
                 },
                 enabled = !loading,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
             ) {
