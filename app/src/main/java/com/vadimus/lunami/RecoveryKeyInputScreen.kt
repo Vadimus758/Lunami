@@ -38,8 +38,11 @@ fun RecoveryKeyInputScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
         ) {
+            Spacer(Modifier.height(8.dp))
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
@@ -50,12 +53,10 @@ fun RecoveryKeyInputScreen(
                 Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(120.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally).size(120.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -84,7 +85,7 @@ fun RecoveryKeyInputScreen(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 "Восстановление",
@@ -95,14 +96,14 @@ fun RecoveryKeyInputScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Введите ключ восстановления, который вы сохранили при первом входе.",
+                "Введите ключ, который вы сохранили при первом входе.",
                 color = Color.Gray,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(28.dp))
 
             OutlinedTextField(
                 value = key,
@@ -138,7 +139,7 @@ fun RecoveryKeyInputScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             Button(
                 onClick = {
@@ -171,6 +172,47 @@ fun RecoveryKeyInputScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Panel.copy(alpha = 0.7f))
+                    .border(1.dp, Raised, RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(VioletColor.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = Lilac,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Важно",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Не делитесь ключом с другими и не храните его в открытом виде.",
+                        color = Color.Gray,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
     }
