@@ -1,31 +1,29 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.background
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
     myHardwareId: String,
@@ -36,25 +34,44 @@ fun ChatRoomScreen(
     isAppForeground: Boolean,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
-    var otherLastReadTime by remember { mutableStateOf(0L) }
-    var otherId by remember { mutableStateOf<String?>(null) }
-    var otherRealName by remember { mutableStateOf("") }
-    var otherNickname by remember { mutableStateOf("") }
-    var otherIsInvisible by remember { mutableStateOf(false) }
-    var otherIsOnline by remember { mutableStateOf(false) }
-    var otherLastSeen by remember { mutableStateOf(0L) }
-    var tick by remember { mutableStateOf(0) }
+    var showAttachSheet by remember { mutableStateOf(false) }
+    var isUploading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val foregroundState = rememberUpdatedState(isAppForeground)
 
-    val myDisplayName = myRealName.trim()
-        .split(" ")
-        .firstOrNull()
-        ?.takeIf { it.isNotBlank() }
-        ?: myNickname
+    val myDisplayName = myRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: myNickname
+    val other = rememberOtherUserState(db, chatRoomId, myHardwareId, chatName)
+
+    val uploadAndSend: (Uri, String) -> Unit = { uri, type ->
+        if (!isUploading) {
+            isUploading = true
+            scope.launch {
+                try {
+                    val uploaded = uploadToCloudinary(context, uri)
+                    sendAttachmentMessage(
+                        db, chatRoomId, myHardwareId, myNickname, myDisplayName,
+                        type, uploaded.url, uploaded.name, uploaded.size
+                    )
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Ошибка загрузки: ${e.message}", Toast.LENGTH_LONG).show()
+                } finally {
+                    isUploading = false
+                }
+            }
+        }
+    }
+
+    val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) uploadAndSend(uri, "image")
+    }
+    val pickFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) uploadAndSend(uri, "file")
+    }
 
     val lastTimestamp = messages.lastOrNull()?.timestamp ?: 0L
     LaunchedEffect(lastTimestamp) {
@@ -63,58 +80,6 @@ fun ChatRoomScreen(
                     listState.firstVisibleItemScrollOffset < 100
             if (atBottom) listState.scrollToItem(0)
         }
-    }
-
-    LaunchedEffect(chatRoomId) {
-        db.collection("chats").document(chatRoomId)
-            .addSnapshotListener { doc, error ->
-                if (error == null && doc != null && doc.exists()) {
-                    val participants = doc.get("participants") as? List<*>
-                    val oid = participants?.find { it != myHardwareId } as? String
-                    if (oid != null) {
-                        otherId = oid
-                        val readMap = doc.get("lastReadTime") as? Map<*, *>
-                        val raw = readMap?.get(oid) ?: doc.get("lastReadTime.$oid")
-                        otherLastReadTime = readLong(raw)
-                    }
-                }
-            }
-    }
-
-    DisposableEffect(otherId) {
-        val oid = otherId ?: ""
-        val reg = if (oid.isNotBlank()) {
-            db.collection("users").document(oid)
-                .addSnapshotListener { userDoc, error ->
-                    if (error == null && userDoc != null && userDoc.exists()) {
-                        otherRealName = userDoc.getString("realName") ?: ""
-                        otherNickname = userDoc.getString("nickname") ?: ""
-                        otherIsInvisible = userDoc.getBoolean("isInvisible") ?: false
-                        otherIsOnline = userDoc.getBoolean("isOnline") ?: false
-                        otherLastSeen = readLong(userDoc.get("lastSeen"))
-                    }
-                }
-        } else null
-        onDispose { reg?.remove() }
-    }
-
-    LaunchedEffect(otherId) {
-        if (otherId == null) return@LaunchedEffect
-        while (true) {
-            delay(15_000)
-            tick++
-        }
-    }
-
-    val otherDisplayName = remember(otherRealName, otherNickname, chatName) {
-        otherRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() }
-            ?: otherNickname.ifBlank { chatName }
-    }
-
-    val otherStatusText = remember(
-        otherId, otherIsInvisible, otherIsOnline, otherLastSeen, tick
-    ) {
-        if (otherId == null) "" else getStatusText(otherIsInvisible, otherLastSeen, otherIsOnline)
     }
 
     LaunchedEffect(chatRoomId) {
@@ -130,7 +95,11 @@ fun ChatRoomScreen(
                                 senderId = doc.getString("senderId") ?: "",
                                 senderNickname = doc.getString("senderNickname") ?: "",
                                 senderName = doc.getString("senderName") ?: "",
-                                timestamp = readLong(doc.get("timestamp"))
+                                timestamp = readLong(doc.get("timestamp")),
+                                type = doc.getString("type") ?: "text",
+                                fileUrl = doc.getString("fileUrl") ?: "",
+                                fileName = doc.getString("fileName") ?: "",
+                                fileSize = readLong(doc.get("fileSize"))
                             )
                         )
                     }
@@ -157,6 +126,14 @@ fun ChatRoomScreen(
         }
     }
 
+    if (showAttachSheet) {
+        AttachmentBottomSheet(
+            onDismiss = { showAttachSheet = false },
+            onPhoto = { showAttachSheet = false; pickImageLauncher.launch("image/*") },
+            onFile = { showAttachSheet = false; pickFileLauncher.launch("*/*") }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -164,60 +141,22 @@ fun ChatRoomScreen(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
-            }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Raised),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    otherDisplayName,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                if (otherStatusText.isNotBlank()) {
-                    Text(otherStatusText, color = Color.Gray, fontSize = 12.sp)
-                }
-            }
-        }
+        ChatHeader(displayName = other.displayName, statusText = other.statusText, onBack = onBack)
 
         val reversedMessages = messages.reversed()
-
         LazyColumn(
             state = listState,
             reverseLayout = true,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp)
         ) {
             itemsIndexed(reversedMessages) { index, message ->
                 val isOldestOfDay = index == reversedMessages.lastIndex ||
-                        getFormattedDate(message.timestamp) !=
-                        getFormattedDate(reversedMessages[index + 1].timestamp)
-
+                        getFormattedDate(message.timestamp) != getFormattedDate(reversedMessages[index + 1].timestamp)
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (isOldestOfDay) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(color = Raised, shape = RoundedCornerShape(12.dp)) {
@@ -234,8 +173,8 @@ fun ChatRoomScreen(
                         message = message,
                         isMine = message.senderId == myHardwareId,
                         isRead = message.senderId == myHardwareId &&
-                                otherLastReadTime > 0L &&
-                                message.timestamp <= otherLastReadTime
+                                other.lastReadTime > 0L &&
+                                message.timestamp <= other.lastReadTime
                     )
                 }
             }
@@ -244,34 +183,11 @@ fun ChatRoomScreen(
         ChatInputBar(
             inputText = inputText,
             onValueChange = { inputText = it },
+            onAttachClick = { showAttachSheet = true },
+            isUploading = isUploading,
             onSend = {
-                if (inputText.isNotBlank()) {
-                    val messageText = inputText
-                    val messageData = hashMapOf(
-                        "text" to messageText,
-                        "senderId" to myHardwareId,
-                        "senderNickname" to myNickname,
-                        "senderName" to myDisplayName,
-                        "timestamp" to FieldValue.serverTimestamp()
-                    )
-                    db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
-                    db.collection("chats").document(chatRoomId).get()
-                        .addOnSuccessListener { chatDoc ->
-                            val participants = chatDoc.get("participants") as? List<*>
-                            val otherIdLocal = participants?.find { it != myHardwareId } as? String
-                            val updates = hashMapOf<String, Any>(
-                                "lastMessage" to messageText,
-                                "lastSenderName" to myDisplayName,
-                                "lastSenderId" to myHardwareId,
-                                "lastTimestamp" to FieldValue.serverTimestamp(),
-                                "unreadCounts.$myHardwareId" to 0L,
-                                "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp()
-                            )
-                            if (otherIdLocal != null) {
-                                updates["unreadCounts.$otherIdLocal"] = FieldValue.increment(1)
-                            }
-                            db.collection("chats").document(chatRoomId).update(updates)
-                        }
+                if (inputText.isNotBlank() && !isUploading) {
+                    sendTextMessage(db, chatRoomId, myHardwareId, myNickname, myDisplayName, inputText)
                     inputText = ""
                 }
             }
