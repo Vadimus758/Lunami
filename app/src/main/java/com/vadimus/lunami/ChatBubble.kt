@@ -28,7 +28,8 @@ import java.util.Locale
 fun ChatBubble(
     message: ChatMessage,
     isMine: Boolean,
-    isRead: Boolean
+    isRead: Boolean,
+    onImageClick: (String) -> Unit = {}
 ) {
     val bubbleColor = if (isMine) VioletColor else Panel
     val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
@@ -50,7 +51,7 @@ fun ChatBubble(
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = bubbleColor),
             border = border,
-            modifier = Modifier.widthIn(max = 280.dp)
+            modifier = Modifier.widthIn(max = 270.dp)
         ) {
             when {
                 message.type == "image" && message.fileUrl.isNotBlank() -> {
@@ -58,12 +59,13 @@ fun ChatBubble(
                         AsyncImage(
                             model = message.fileUrl,
                             contentDescription = "Фото",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .width(220.dp)
-                                .heightIn(min = 120.dp, max = 280.dp)
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Raised)
+                                .clickable { onImageClick(message.fileUrl) }
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
@@ -93,7 +95,7 @@ fun ChatBubble(
                                 modifier = Modifier.size(28.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Column(modifier = Modifier.widthIn(max = 190.dp)) {
+                            Column(modifier = Modifier.widthIn(max = 180.dp)) {
                                 Text(
                                     text = message.fileName.ifBlank { "Файл" },
                                     color = Color.White,
