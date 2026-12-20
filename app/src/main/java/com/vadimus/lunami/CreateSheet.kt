@@ -30,8 +30,74 @@ fun CreateBottomSheet(
     cameraPermissionLauncher: ManagedActivityResultLauncher<String, Boolean>
 ) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Panel) {
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Panel
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Создать",
-                color =
+                text = "Создать",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNewChat() }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Person, null, tint = Lilac)
+                Spacer(Modifier.width(16.dp))
+                Text("Новый чат", color = Color.White)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Home, null, tint = Lilac)
+                Spacer(Modifier.width(16.dp))
+                Text("Новая группа (в разработке)", color = Color.Gray)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onDismiss()
+                        val granted = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            val options = ScanOptions().apply {
+                                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                setPrompt("Наведите камеру на QR-код")
+                                setBeepEnabled(false)
+                                setOrientationLocked(true)
+                            }
+                            scanLauncher.launch(options)
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LunveilQrIcon(modifier = Modifier.size(24.dp), color = Lilac)
+                Spacer(Modifier.width(16.dp))
+                Text("Сканировать QR", color = Color.White)
+            }
+
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
