@@ -12,9 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -32,12 +34,12 @@ fun UserProfileScreen(
     var nickname by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var publicId by remember { mutableStateOf("") }
+    var avatarUrl by remember { mutableStateOf("") }
     var isInvisible by remember { mutableStateOf(false) }
     var isOnline by remember { mutableStateOf(false) }
     var lastSeen by remember { mutableStateOf(0L) }
     var tick by remember { mutableStateOf(0) }
 
-    // Реал-тайм подписка на профиль
     DisposableEffect(targetUserId) {
         val reg = db.collection("users").document(targetUserId)
             .addSnapshotListener { doc: DocumentSnapshot?, error: Exception? ->
@@ -46,6 +48,7 @@ fun UserProfileScreen(
                     nickname = doc.getString("nickname") ?: ""
                     bio = doc.getString("bio") ?: ""
                     publicId = doc.getString("publicId") ?: ""
+                    avatarUrl = doc.getString("avatarUrl") ?: ""
                     isInvisible = doc.getBoolean("isInvisible") ?: false
                     isOnline = doc.getBoolean("isOnline") ?: false
                     lastSeen = readLong(doc.get("lastSeen"))
@@ -54,7 +57,6 @@ fun UserProfileScreen(
         onDispose { reg.remove() }
     }
 
-    // Тикер для пересчёта статуса
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000)
@@ -75,7 +77,16 @@ fun UserProfileScreen(
             modifier = Modifier.align(Alignment.CenterHorizontally).size(120.dp).clip(CircleShape).background(Raised),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(70.dp))
+            if (avatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = "Аватар",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(70.dp))
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -96,8 +107,7 @@ fun UserProfileScreen(
 
         Button(
             onClick = {
-                val chatRoomId = if (myHardwareId < targetUserId) "${myHardwareId}_$targetUserId"
-                else "${targetUserId}_$myHardwareId"
+                val chatRoomId = if (myHardwareId < targetUserId) "${myHardwareId}_$targetUserId" else "${targetUserId}_$myHardwareId"
                 val chatRef = db.collection("chats").document(chatRoomId)
                 chatRef.get().addOnSuccessListener { chatDoc: DocumentSnapshot ->
                     val initialUnread = hashMapOf<String, Long>(myHardwareId to 0L, targetUserId to 0L)
