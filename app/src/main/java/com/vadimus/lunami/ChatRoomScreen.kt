@@ -1,5 +1,8 @@
 package com.vadimus.lunami
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,8 +45,12 @@ fun ChatRoomScreen(
     var showAttachSheet by remember { mutableStateOf(false) }
     var isUploading by remember { mutableStateOf(false) }
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
+    var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var editMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
     val scope = rememberCoroutineScope()
     val foregroundState = rememberUpdatedState(isAppForeground)
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     val myDisplayName = myRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: myNickname
     val other = rememberOtherUserState(db, chatRoomId, myHardwareId, chatName)
@@ -92,6 +99,7 @@ fun ChatRoomScreen(
                     for (doc in snapshot.documents) {
                         messages.add(
                             ChatMessage(
+                                id = doc.id,
                                 text = doc.getString("text") ?: "",
                                 senderId = doc.getString("senderId") ?: "",
                                 senderNickname = doc.getString("senderNickname") ?: "",
@@ -100,7 +108,10 @@ fun ChatRoomScreen(
                                 type = doc.getString("type") ?: "text",
                                 fileUrl = doc.getString("fileUrl") ?: "",
                                 fileName = doc.getString("fileName") ?: "",
-                                fileSize = readLong(doc.get("fileSize"))
+                                fileSize = readLong(doc.get("fileSize")),
+                                replyToText = doc.getString("replyToText") ?: "",
+                                replyToSender = doc.getString("replyToSender") ?: "",
+                                editedAt = readLong(doc.get("editedAt"))
                             )
                         )
                     }
@@ -139,6 +150,41 @@ fun ChatRoomScreen(
         ImageViewerDialog(url = url, onDismiss = { previewImageUrl = null })
     }
 
+    actionMessage?.let { msg ->
+        MessageActionsSheet(
+            message = msg,
+            isMine = msg.senderId == myHardwareId,
+            onDismiss = { actionMessage = null },
+            onCopy = {
+                clipboard.setPrimaryClip(ClipData.newPlainText("message", msg.text))
+                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+            },
+            onReply = { replyTo = msg },
+            onEdit = { editMessage = msg },
+            onDelete = {
+                if (msg.id.isNotBlank()) {
+                    db.collection("chats").document(chatRoomId)
+                        .collection("messages").document(msg.id).delete()
+                }
+            }
+        )
+    }
+
+    editMessage?.let { msg ->
+        EditMessageDialog(
+            initialText = msg.text,
+            onDismiss = { editMessage = null },
+            onSave = { newText ->
+                if (msg.id.isNotBlank()) {
+                    db.collection("chats").document(chatRoomId)
+                        .collection("messages").document(msg.id)
+                        .update(mapOf("text" to newText, "editedAt" to FieldValue.serverTimestamp()))
+                }
+                editMessage = null
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -146,7 +192,12 @@ fun ChatRoomScreen(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        ChatHeader(displayName = other.displayName, statusText = other.statusText, onBack = onBack)
+        ChatHeader(
+            displayName = other.displayName,
+            statusText = other.statusText,
+            avatarUrl = other.avatarUrl,
+            onBack = onBack
+        )
 
         val reversedMessages = messages.reversed()
         LazyColumn(
@@ -180,7 +231,8 @@ fun ChatRoomScreen(
                         isRead = message.senderId == myHardwareId &&
                                 other.lastReadTime > 0L &&
                                 message.timestamp <= other.lastReadTime,
-                        onImageClick = { url -> previewImageUrl = url }
+                        onImageClick = { url -> previewImageUrl = url },
+                        onLongClick = { msg -> actionMessage = msg }
                     )
                 }
             }
@@ -191,10 +243,18 @@ fun ChatRoomScreen(
             onValueChange = { inputText = it },
             onAttachClick = { showAttachSheet = true },
             isUploading = isUploading,
+            replyTo = replyTo,
+            onCancelReply = { replyTo = null },
             onSend = {
                 if (inputText.isNotBlank() && !isUploading) {
-                    sendTextMessage(db, chatRoomId, myHardwareId, myNickname, myDisplayName, inputText)
+                    val rt = replyTo
+                    sendTextMessage(
+                        db, chatRoomId, myHardwareId, myNickname, myDisplayName, inputText,
+                        replyToText = rt?.text ?: "",
+                        replyToSender = rt?.let { it.senderName.ifBlank { it.senderNickname } } ?: ""
+                    )
                     inputText = ""
+                    replyTo = null
                 }
             }
         )
