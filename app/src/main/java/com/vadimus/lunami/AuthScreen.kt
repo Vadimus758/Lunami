@@ -1,7 +1,5 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -11,10 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,70 +20,70 @@ fun AuthScreen(
     onDeviceLogin: () -> Unit,
     onRecovery: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF090713), Color(0xFF130E23), Color(0xFF2A1B4D))
-                )
-            )
-            .padding(24.dp)
-    ) {
+    AuthBackground {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo_moon),
-                contentDescription = "Lunveil",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(140.dp)
-            )
-            Spacer(Modifier.height(16.dp))
+            NeonMoonLogo(logoSize = 200)
+
+            Spacer(Modifier.height(24.dp))
+
             Text(
                 "LUNVEIL",
                 color = Color.White,
-                fontSize = 32.sp,
+                fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp
+                letterSpacing = 8.sp
             )
+            Spacer(Modifier.height(6.dp))
             Text(
                 "Твоя закрытая сеть",
                 color = Lilac,
                 fontSize = 14.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                letterSpacing = 1.sp
             )
 
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(56.dp))
 
             Button(
                 onClick = onDeviceLogin,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
             ) {
-                Text("Войти в приложение", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Войти в приложение",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             OutlinedButton(
                 onClick = onRecovery,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Lilac)
             ) {
-                Text("Восстановить по ключу", fontSize = 15.sp)
+                Text(
+                    "Восстановить по ключу",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(32.dp))
             Text(
                 "Вход по устройству. Без регистрации.",
                 color = Color.Gray,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text("Версия 1.0.0", color = Color.DarkGray, fontSize = 11.sp)
         }
     }
