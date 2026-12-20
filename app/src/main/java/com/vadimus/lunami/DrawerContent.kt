@@ -17,16 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 @Composable
 fun AppDrawerContent(
     myPublicId: String,
     myNickname: String,
     myRealName: String,
+    myAvatarUrl: String,
     currentTab: String,
     totalUnread: Int,
     onItemClick: (String) -> Unit,
@@ -35,35 +38,28 @@ fun AppDrawerContent(
     val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // --- ШАПКА ПРОФИЛЯ ---
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(Raised),
+                modifier = Modifier.size(60.dp).clip(CircleShape).background(Raised),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = Lilac,
-                    modifier = Modifier.size(40.dp)
-                )
+                if (myAvatarUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = myAvatarUrl,
+                        contentDescription = "Аватар",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(40.dp))
+                }
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    myRealName.ifBlank { "Пользователь" },
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(myRealName.ifBlank { "Пользователь" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(myNickname, color = Lilac, fontSize = 14.sp)
                 Text(
                     text = "ID: $myPublicId",
@@ -80,71 +76,24 @@ fun AppDrawerContent(
 
         HorizontalDivider(color = Raised)
 
-        // --- ОСНОВНОЕ ---
         SectionTitle("Основное")
-        DrawerMenuItem(
-            title = "Чаты",
-            icon = Icons.Default.Email,
-            selected = currentTab == "chats",
-            badge = totalUnread,
-            onClick = { onItemClick("chats") }
-        )
-        DrawerMenuItem(
-            title = "Поиск",
-            icon = Icons.Default.Search,
-            selected = currentTab == "search",
-            onClick = { onItemClick("search") }
-        )
-        DrawerMenuItem(
-            title = "Активность",
-            icon = Icons.Default.Notifications,
-            selected = currentTab == "activity",
-            onClick = { onItemClick("activity") }
-        )
+        DrawerMenuItem("Чаты", Icons.Default.Email, currentTab == "chats", { onItemClick("chats") }, badge = totalUnread)
+        DrawerMenuItem("Поиск", Icons.Default.Search, currentTab == "search", { onItemClick("search") })
+        DrawerMenuItem("Активность", Icons.Default.Notifications, currentTab == "activity", { onItemClick("activity") })
 
-        // --- СООБЩЕСТВО ---
         SectionTitle("Сообщество")
-        DrawerMenuItem(
-            title = "Группы",
-            icon = Icons.Default.Home,
-            subtitle = "скоро",
-            selected = false,
-            enabled = false,
-            onClick = { }
-        )
-        DrawerMenuItem(
-            title = "Каналы",
-            icon = Icons.Default.Star,
-            subtitle = "скоро",
-            selected = false,
-            enabled = false,
-            onClick = { }
-        )
+        DrawerMenuItem("Группы", Icons.Default.Home, false, { }, subtitle = "скоро", enabled = false)
+        DrawerMenuItem("Каналы", Icons.Default.Star, false, { }, subtitle = "скоро", enabled = false)
 
-        // --- СИСТЕМА ---
         SectionTitle("Система")
-        DrawerMenuItem(
-            title = "Настройки",
-            icon = Icons.Default.Settings,
-            selected = currentTab == "settings",
-            onClick = { onItemClick("settings") }
-        )
-        DrawerMenuItem(
-            title = "Помощь",
-            icon = Icons.Default.Info,
-            selected = false,
-            enabled = false,
-            onClick = { }
-        )
+        DrawerMenuItem("Настройки", Icons.Default.Settings, currentTab == "settings", { onItemClick("settings") })
+        DrawerMenuItem("Помощь", Icons.Default.Info, false, { }, enabled = false)
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // --- НИЖНЯЯ ЗОНА ---
         OutlinedButton(
             onClick = onInvite,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = VioletColor)
         ) {
             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -152,12 +101,7 @@ fun AppDrawerContent(
             Text("Пригласить друзей")
         }
 
-        Text(
-            "Lunveil 1.0",
-            color = Color.DarkGray,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(20.dp)
-        )
+        Text("Lunveil 1.0", color = Color.DarkGray, fontSize = 12.sp, modifier = Modifier.padding(20.dp))
     }
 }
 
@@ -202,10 +146,7 @@ fun DrawerMenuItem(
         badge = if (badge > 0) {
             {
                 Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(VioletColor),
+                    modifier = Modifier.size(20.dp).clip(CircleShape).background(VioletColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
