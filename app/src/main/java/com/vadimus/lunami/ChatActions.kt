@@ -9,7 +9,9 @@ fun sendTextMessage(
     myHardwareId: String,
     myNickname: String,
     myDisplayName: String,
-    text: String
+    text: String,
+    replyToText: String = "",
+    replyToSender: String = ""
 ) {
     val messageData = hashMapOf(
         "text" to text,
@@ -17,6 +19,9 @@ fun sendTextMessage(
         "senderNickname" to myNickname,
         "senderName" to myDisplayName,
         "type" to "text",
+        "replyToText" to replyToText,
+        "replyToSender" to replyToSender,
+        "editedAt" to 0L,
         "timestamp" to FieldValue.serverTimestamp()
     )
     db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
@@ -44,6 +49,9 @@ fun sendAttachmentMessage(
         "fileUrl" to fileUrl,
         "fileName" to fileName,
         "fileSize" to fileSize,
+        "replyToText" to "",
+        "replyToSender" to "",
+        "editedAt" to 0L,
         "timestamp" to FieldValue.serverTimestamp()
     )
     db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
