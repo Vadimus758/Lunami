@@ -22,11 +22,12 @@ fun BottomNavBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         NavigationBar(
-            containerColor = Panel.copy(alpha = 0.92f),
+            containerColor = Panel.copy(alpha = 0.96f),
             tonalElevation = 8.dp,
+            windowInsets = WindowInsets(0, 0, 0, 0),
             modifier = Modifier.clip(RoundedCornerShape(28.dp))
         ) {
             NavigationBarItem(
@@ -34,39 +35,49 @@ fun BottomNavBar(
                 label = { NavLabel("Чаты") },
                 selected = currentTab == "chats",
                 onClick = { onTabClick("chats") },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                colors = navItemColors()
             )
             NavigationBarItem(
                 icon = { Icon(Icons.Default.Search, null) },
                 label = { NavLabel("Поиск") },
                 selected = currentTab == "search",
                 onClick = { onTabClick("search") },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                colors = navItemColors()
             )
             NavigationBarItem(
-                icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(32.dp)) },
+                icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(30.dp)) },
                 label = { NavLabel("Создать") },
                 selected = false,
                 onClick = onCreateClick,
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                colors = navItemColors()
             )
             NavigationBarItem(
                 icon = { Icon(Icons.Default.Notifications, null) },
                 label = { NavLabel("Активность") },
                 selected = currentTab == "activity",
                 onClick = { onTabClick("activity") },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                colors = navItemColors()
             )
             NavigationBarItem(
                 icon = { Icon(Icons.Default.AccountCircle, null) },
                 label = { NavLabel("Профиль") },
                 selected = currentTab == "profile",
                 onClick = { onTabClick("profile") },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = VioletColor)
+                colors = navItemColors()
             )
         }
     }
 }
+
+@Composable
+private fun navItemColors(): NavigationBarItemColors =
+    NavigationBarItemDefaults.colors(
+        selectedIconColor = VioletColor,
+        selectedTextColor = Lilac,
+        indicatorColor = VioletColor.copy(alpha = 0.22f),
+        unselectedIconColor = androidx.compose.ui.graphics.Color.Gray,
+        unselectedTextColor = androidx.compose.ui.graphics.Color.Gray
+    )
 
 @Composable
 private fun NavLabel(text: String) {
