@@ -8,7 +8,8 @@ data class OtherUserUiState(
     val id: String? = null,
     val displayName: String = "",
     val statusText: String = "",
-    val lastReadTime: Long = 0L
+    val lastReadTime: Long = 0L,
+    val avatarUrl: String = ""
 )
 
 @Composable
@@ -25,6 +26,7 @@ fun rememberOtherUserState(
     var isOnline by remember { mutableStateOf(false) }
     var lastSeen by remember { mutableStateOf(0L) }
     var lastReadTime by remember { mutableStateOf(0L) }
+    var avatarUrl by remember { mutableStateOf("") }
     var tick by remember { mutableStateOf(0) }
 
     LaunchedEffect(chatRoomId) {
@@ -52,6 +54,7 @@ fun rememberOtherUserState(
                     isInvisible = userDoc.getBoolean("isInvisible") ?: false
                     isOnline = userDoc.getBoolean("isOnline") ?: false
                     lastSeen = readLong(userDoc.get("lastSeen"))
+                    avatarUrl = userDoc.getString("avatarUrl") ?: ""
                 }
             }
         } else null
@@ -73,5 +76,5 @@ fun rememberOtherUserState(
     val statusText = remember(otherId, isInvisible, isOnline, lastSeen, tick) {
         if (otherId == null) "" else getStatusText(isInvisible, lastSeen, isOnline)
     }
-    return OtherUserUiState(otherId, displayName, statusText, lastReadTime)
+    return OtherUserUiState(otherId, displayName, statusText, lastReadTime, avatarUrl)
 }
