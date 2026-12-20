@@ -41,6 +41,7 @@ fun ChatRoomScreen(
     val listState = rememberLazyListState()
     var showAttachSheet by remember { mutableStateOf(false) }
     var isUploading by remember { mutableStateOf(false) }
+    var previewImageUrl by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val foregroundState = rememberUpdatedState(isAppForeground)
 
@@ -134,6 +135,10 @@ fun ChatRoomScreen(
         )
     }
 
+    previewImageUrl?.let { url ->
+        ImageViewerDialog(url = url, onDismiss = { previewImageUrl = null })
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -174,7 +179,8 @@ fun ChatRoomScreen(
                         isMine = message.senderId == myHardwareId,
                         isRead = message.senderId == myHardwareId &&
                                 other.lastReadTime > 0L &&
-                                message.timestamp <= other.lastReadTime
+                                message.timestamp <= other.lastReadTime,
+                        onImageClick = { url -> previewImageUrl = url }
                     )
                 }
             }
