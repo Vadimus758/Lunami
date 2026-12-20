@@ -42,6 +42,7 @@ fun MainApp() {
     var myNickname by remember { mutableStateOf("@user") }
     var myRealName by remember { mutableStateOf("") }
     var myBio by remember { mutableStateOf("") }
+    var myAvatarUrl by remember { mutableStateOf("") }
     var totalUnread by remember { mutableStateOf(0) }
     var isAppForeground by remember { mutableStateOf(true) }
 
@@ -105,6 +106,7 @@ fun MainApp() {
                 myNickname = document.getString("nickname") ?: "@user"
                 myRealName = document.getString("realName") ?: ""
                 myBio = document.getString("bio") ?: ""
+                myAvatarUrl = document.getString("avatarUrl") ?: ""
             } else {
                 val newId = deviceAuth.generatePrettyId()
                 val defaultNick = "@user_${newId.take(4)}"
@@ -114,6 +116,7 @@ fun MainApp() {
                         "nickname" to defaultNick,
                         "realName" to "",
                         "bio" to "",
+                        "avatarUrl" to "",
                         "isInvisible" to false,
                         "isOnline" to true
                     ),
@@ -190,6 +193,7 @@ fun MainApp() {
                     myPublicId = myPublicId,
                     myNickname = myNickname,
                     myRealName = myRealName,
+                    myAvatarUrl = myAvatarUrl,
                     currentTab = currentTab,
                     totalUnread = totalUnread,
                     onItemClick = { tab -> currentTab = tab; scope.launch { drawerState.close() } },
@@ -244,7 +248,9 @@ fun MainApp() {
                         myNickname = myNickname,
                         myRealName = myRealName,
                         myBio = myBio,
-                        onSave = { n, r, b -> myNickname = n; myRealName = r; myBio = b }
+                        myAvatarUrl = myAvatarUrl,
+                        onSave = { n, r, b -> myNickname = n; myRealName = r; myBio = b },
+                        onAvatarUpdated = { url -> myAvatarUrl = url }
                     )
                     "settings" -> SettingsScreen()
                     "activity" -> Box(
