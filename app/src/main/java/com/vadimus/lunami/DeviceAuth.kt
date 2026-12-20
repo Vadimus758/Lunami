@@ -14,44 +14,38 @@ class DeviceAuth(private val context: Context) {
     private val prefs = context.getSharedPreferences("lunveil_prefs", Context.MODE_PRIVATE)
 
     private val drmUuids = listOf(
-        UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"), // Widevine
-        UUID.fromString("9a04f079-9840-4286-ab92-e65be0885f95"), // PlayReady
-        UUID.fromString("e2719d58-a985-b3c9-781a-b030af78d30e")  // ClearKey
+        UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"),
+        UUID.fromString("9a04f079-9840-4286-ab92-e65be0885f95"),
+        UUID.fromString("e2719d58-a985-b3c9-781a-b030af78d30e")
     )
 
-    fun getHardwareId(): String {
-        val saved = prefs.getString("my_hardware_id", null)
-        if (saved != null) {
-            Log.d("LunveilID", "Using saved ID: $saved")
-            return saved
-        }
+    fun getStoredId(): String? = prefs.getString("my_hardware_id", null)
 
-        // Пытаемся получить стабильный ID из MediaDrm
+    fun saveId(id: String) {
+        prefs.edit().putString("my_hardware_id", id).apply()
+    }
+
+    fun generateHardwareId(): String {
         for (uuid in drmUuids) {
             try {
                 val mediaDrm = MediaDrm(uuid)
-                val deviceUniqueIdArray = mediaDrm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
+                val arr = mediaDrm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
                 mediaDrm.close()
-                if (deviceUniqueIdArray != null && deviceUniqueIdArray.isNotEmpty()) {
-                    val hash = sha256Hex(deviceUniqueIdArray).substring(0, 16)
-                    prefs.edit().putString("my_hardware_id", hash).apply()
-                    Log.d("LunveilID", "MediaDrm($uuid) ID: $hash")
+                if (arr != null && arr.isNotEmpty()) {
+                    val hash = sha256Hex(arr).substring(0, 16)
+                    Log.d("LunveilID", "MediaDrm ID: $hash")
                     return hash
                 }
             } catch (e: Exception) {
                 Log.w("LunveilID", "MediaDrm($uuid) failed: ${e.message}")
             }
         }
-
-        // Запасной вариант: ANDROID_ID + характеристики сборки
         val androidId = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ANDROID_ID
         ) ?: UUID.randomUUID().toString()
         val buildInfo = "${Build.BOARD}|${Build.BRAND}|${Build.DEVICE}|${Build.HARDWARE}|${Build.MANUFACTURER}|${Build.MODEL}|${Build.PRODUCT}"
-        val raw = "$androidId|$buildInfo"
-        val hash = sha256Hex(raw.toByteArray()).substring(0, 16)
-        prefs.edit().putString("my_hardware_id", hash).apply()
+        val hash = sha256Hex("$androidId|$buildInfo".toByteArray()).substring(0, 16)
         Log.d("LunveilID", "Fallback ID: $hash")
         return hash
     }
