@@ -1,10 +1,11 @@
 package com.vadimus.lunami
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
@@ -15,7 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +46,15 @@ fun MessageDropdownMenu(
         modifier = Modifier.width(220.dp)
     ) {
         MenuItem("Ответить", Icons.Default.ArrowBack) { onReply() }
-        if (hasText) MenuItem("Копировать", Icons.Default.ContentCopy) { onCopy() }
+        if (hasText) {
+            MenuItemCustomIcon(
+                text = "Копировать",
+                color = Color.White,
+                onClick = { onCopy() }
+            ) { color ->
+                CopyIcon(modifier = Modifier.size(20.dp), color = color)
+            }
+        }
         MenuItem("Поделиться", Icons.Default.Share) { onShare() }
         if (isMine) MenuItem("Изменить", Icons.Default.Edit) { onEdit() }
         MenuItem("Подробности", Icons.Default.Info) { onDetails() }
@@ -67,4 +80,51 @@ private fun MenuItem(
         leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
         onClick = onClick
     )
+}
+
+@Composable
+private fun MenuItemCustomIcon(
+    text: String,
+    color: Color,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit
+) {
+    DropdownMenuItem(
+        text = { Text(text, color = color, fontSize = 15.sp) },
+        leadingIcon = { icon(color) },
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun CopyIcon(modifier: Modifier = Modifier, color: Color) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.10f
+
+        // Задний лист (смещён вправо-вверх)
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.34f, h * 0.08f),
+            size = Size(w * 0.58f, h * 0.66f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+            style = Stroke(width = stroke)
+        )
+
+        // Передний лист (смещён влево-вниз, перекрывает)
+        drawRoundRect(
+            color = Panel,
+            topLeft = Offset(w * 0.08f, h * 0.26f),
+            size = Size(w * 0.58f, h * 0.66f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f)
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.08f, h * 0.26f),
+            size = Size(w * 0.58f, h * 0.66f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+            style = Stroke(width = stroke)
+        )
+    }
 }
