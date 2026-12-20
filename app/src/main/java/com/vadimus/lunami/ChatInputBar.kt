@@ -8,7 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -23,7 +27,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun ChatInputBar(
@@ -31,63 +38,95 @@ fun ChatInputBar(
     onValueChange: (String) -> Unit,
     onAttachClick: () -> Unit,
     isUploading: Boolean,
+    replyTo: ChatMessage? = null,
+    onCancelReply: () -> Unit = {},
     onSend: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(Panel)
-                .clickable(enabled = !isUploading) { onAttachClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            PaperclipIcon(
-                modifier = Modifier.size(22.dp),
-                color = if (isUploading) Color.Gray else Lilac
-            )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (replyTo != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Panel)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Ответ: ${replyTo.senderName.ifBlank { replyTo.senderNickname }}",
+                        color = Lilac,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = replyTo.text,
+                        color = Color.Gray,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onCancelReply) {
+                    Icon(Icons.Default.Close, "Отмена", tint = Color.Gray)
+                }
+            }
         }
-        Spacer(Modifier.width(6.dp))
-        OutlinedTextField(
-            value = inputText,
-            onValueChange = onValueChange,
-            modifier = Modifier.weight(1f),
-            placeholder = { Text("Сообщение...", color = Color.Gray) },
-            singleLine = true,
-            shape = RoundedCornerShape(24.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = VioletColor,
-                unfocusedBorderColor = Raised,
-                focusedContainerColor = Panel,
-                unfocusedContainerColor = Panel
-            )
-        )
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .clip(CircleShape)
-                .background(Color.Black)
-                .border(1.5.dp, VioletColor, CircleShape)
-                .clickable(enabled = !isUploading) { onSend() },
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isUploading) {
-                CircularProgressIndicator(
-                    color = VioletColor,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(24.dp)
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(Panel)
+                    .clickable(enabled = !isUploading) { onAttachClick() },
+                contentAlignment = Alignment.Center
+            ) {
+                PaperclipIcon(
+                    modifier = Modifier.size(22.dp),
+                    color = if (isUploading) Color.Gray else Lilac
                 )
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.send_icon),
-                    contentDescription = "Отправить",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)
+            }
+            Spacer(Modifier.width(6.dp))
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Сообщение...", color = Color.Gray) },
+                singleLine = true,
+                shape = RoundedCornerShape(24.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = VioletColor,
+                    unfocusedBorderColor = Raised,
+                    focusedContainerColor = Panel,
+                    unfocusedContainerColor = Panel
                 )
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black)
+                    .border(1.5.dp, VioletColor, CircleShape)
+                    .clickable(enabled = !isUploading) { onSend() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isUploading) {
+                    CircularProgressIndicator(
+                        color = VioletColor,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(24.dp)
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.send_icon),
+                        contentDescription = "Отправить",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)
+                    )
+                }
             }
         }
     }
