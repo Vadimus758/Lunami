@@ -14,12 +14,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 @Composable
-fun ChatHeader(displayName: String, statusText: String, onBack: () -> Unit) {
+fun ChatHeader(
+    displayName: String,
+    statusText: String,
+    avatarUrl: String = "",
+    onBack: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -31,7 +38,16 @@ fun ChatHeader(displayName: String, statusText: String, onBack: () -> Unit) {
             modifier = Modifier.size(40.dp).clip(CircleShape).background(Raised),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(24.dp))
+            if (avatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = "Аватар",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Default.Person, null, tint = Lilac, modifier = Modifier.size(24.dp))
+            }
         }
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
