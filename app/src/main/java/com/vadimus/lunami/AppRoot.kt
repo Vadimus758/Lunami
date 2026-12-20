@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,9 +32,34 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainApp() {
     val context = LocalContext.current
-    val db = remember { FirebaseFirestore.getInstance() }
     val deviceAuth = remember { DeviceAuth(context) }
-    val myHardwareId = remember { deviceAuth.getHardwareId() }
+    val storedId = remember { deviceAuth.getStoredId() }
+    var showRecoveryInput by remember { mutableStateOf(false) }
+
+    if (storedId == null) {
+        if (showRecoveryInput) {
+            RecoveryKeyInputScreen(
+                onBack = { showRecoveryInput = false },
+                onRecovered = { id ->
+                    deviceAuth.saveId(id)
+                    (context as? Activity)?.recreate()
+                }
+            )
+        } else {
+            AuthScreen(
+                onDeviceLogin = {
+                    val id = deviceAuth.generateHardwareId()
+                    deviceAuth.saveId(id)
+                    (context as? Activity)?.recreate()
+                },
+                onRecovery = { showRecoveryInput = true }
+            )
+        }
+        return
+    }
+
+    val db = remember { FirebaseFirestore.getInstance() }
+    val myHardwareId = remember { storedId }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -45,12 +71,27 @@ fun MainApp() {
     var myAvatarUrl by remember { mutableStateOf("") }
     var totalUnread by remember { mutableStateOf(0) }
     var isAppForeground by remember { mutableStateOf(true) }
+    var showRecoveryKey by remember { mutableStateOf(false) }
+    var recoveryKey by remember { mutableStateOf("") }
 
     var currentTab by remember { mutableStateOf("chats") }
     var activeChatId by remember { mutableStateOf<String?>(null) }
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+
+    fun ensureRecoveryKey() {
+        val ref = db.collection("users").document(myHardwareId)
+        ref.get().addOnSuccessListener { doc ->
+            if (doc.getString("recoveryHash").isNullOrBlank()) {
+                val key = RecoveryKey.generateKey()
+                val hash = RecoveryKey.hashKey(key)
+                ref.set(mapOf("recoveryHash" to hash), SetOptions.merge())
+                recoveryKey = key
+                showRecoveryKey = true
+            }
+        }
+    }
 
     fun handleScannedId(scannedId: String) {
         db.collection("users").whereEqualTo("publicId", scannedId).get()
@@ -127,6 +168,7 @@ fun MainApp() {
                 }
             }
             userRef.set(mapOf("isOnline" to true, "lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
+            ensureRecoveryKey()
         }
     }
 
@@ -152,6 +194,14 @@ fun MainApp() {
                     totalUnread = sum
                 }
             }
+    }
+
+    if (showRecoveryKey) {
+        RecoveryKeyDisplayScreen(
+            key = recoveryKey,
+            onDone = { showRecoveryKey = false }
+        )
+        return
     }
 
     if (showCreateSheet) {
