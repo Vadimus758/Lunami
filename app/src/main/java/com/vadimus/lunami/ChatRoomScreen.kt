@@ -3,6 +3,7 @@ package com.vadimus.lunami
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,7 +46,6 @@ fun ChatRoomScreen(
     var showAttachSheet by remember { mutableStateOf(false) }
     var isUploading by remember { mutableStateOf(false) }
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
-    var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var editMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
     val scope = rememberCoroutineScope()
@@ -150,26 +150,6 @@ fun ChatRoomScreen(
         ImageViewerDialog(url = url, onDismiss = { previewImageUrl = null })
     }
 
-    actionMessage?.let { msg ->
-        MessageActionsSheet(
-            message = msg,
-            isMine = msg.senderId == myHardwareId,
-            onDismiss = { actionMessage = null },
-            onCopy = {
-                clipboard.setPrimaryClip(ClipData.newPlainText("message", msg.text))
-                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
-            },
-            onReply = { replyTo = msg },
-            onEdit = { editMessage = msg },
-            onDelete = {
-                if (msg.id.isNotBlank()) {
-                    db.collection("chats").document(chatRoomId)
-                        .collection("messages").document(msg.id).delete()
-                }
-            }
-        )
-    }
-
     editMessage?.let { msg ->
         EditMessageDialog(
             initialText = msg.text,
@@ -232,7 +212,35 @@ fun ChatRoomScreen(
                                 other.lastReadTime > 0L &&
                                 message.timestamp <= other.lastReadTime,
                         onImageClick = { url -> previewImageUrl = url },
-                        onLongClick = { msg -> actionMessage = msg }
+                        onReply = { msg -> replyTo = msg },
+                        onCopy = { msg ->
+                            clipboard.setPrimaryClip(ClipData.newPlainText("message", msg.text))
+                            Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+                        },
+                        onEdit = { msg -> editMessage = msg },
+                        onDelete = { msg ->
+                            if (msg.id.isNotBlank()) {
+                                db.collection("chats").document(chatRoomId)
+                                    .collection("messages").document(msg.id).delete()
+                            }
+                        },
+                        onShare = { msg ->
+                            val shareText = when {
+                                msg.type == "image" && msg.fileUrl.isNotBlank() -> msg.fileUrl
+                                msg.type == "file" && msg.fileUrl.isNotBlank() -> msg.fileUrl
+                                else -> msg.text
+                            }
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Поделиться"))
+                        },
+                        onDetails = { msg ->
+                            val sent = formatTime(msg.timestamp)
+                            val edited = if (msg.editedAt > 0L) ", изменено ${formatTime(msg.editedAt)}" else ""
+                            Toast.makeText(context, "Отправлено: $sent$edited", Toast.LENGTH_SHORT).show()
+                        }
                     )
                 }
             }
