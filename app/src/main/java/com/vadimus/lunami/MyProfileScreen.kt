@@ -1,31 +1,33 @@
 package com.vadimus.lunami
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,28 +41,52 @@ fun MyProfileScreen(
     onSave: (String, String, String) -> Unit,
     onAvatarUpdated: (String) -> Unit
 ) {
-    val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
+    val db = remember { FirebaseFirestore.getInstance() }
     val scope = rememberCoroutineScope()
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
-    var editNickname by remember { mutableStateOf(myNickname) }
-    var editRealName by remember { mutableStateOf(myRealName) }
-    var editBio by remember { mutableStateOf(myBio) }
     var avatarUrl by remember { mutableStateOf(myAvatarUrl) }
-    var showQrCode by remember { mutableStateOf(false) }
-    var isInvisible by remember { mutableStateOf(false) }
-    var isUploading by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        db.collection("users").document(myHardwareId).get()
-            .addOnSuccessListener { doc ->
-                isInvisible = doc.getBoolean("isInvisible") ?: false
-                val savedAvatar = doc.getString("avatarUrl") ?: ""
-                if (savedAvatar.isNotBlank()) avatarUrl = savedAvatar
-            }
+    LaunchedEffect(myAvatarUrl) {
+        if (myAvatarUrl.isNotBlank()) avatarUrl = myAvatarUrl
     }
 
-    val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    var isInvisible by remember { mutableStateOf(false) }
+    var isOnline by remember { mutableStateOf(false) }
+    var lastSeen by remember { mutableStateOf(0L) }
+    var tick by remember { mutableStateOf(0) }
+    var isUploading by remember { mutableStateOf(false) }
+    var showQrCode by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    val soon: () -> Unit = {
+        Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
+    }
+
+    DisposableEffect(myHardwareId) {
+        val reg = db.collection("users").document(myHardwareId)
+            .addSnapshotListener { doc, error ->
+                if (error == null && doc != null && doc.exists()) {
+                    isInvisible = doc.getBoolean("isInvisible") ?: false
+                    isOnline = doc.getBoolean("isOnline") ?: false
+                    lastSeen = readLong(doc.get("lastSeen"))
+                    val savedAvatar = doc.getString("avatarUrl") ?: ""
+                    if (savedAvatar.isNotBlank()) avatarUrl = savedAvatar
+                }
+            }
+        onDispose { reg.remove() }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            tick++
+        }
+    }
+
+    val pickImageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
         if (uri != null && !isUploading) {
             isUploading = true
             scope.launch {
@@ -82,6 +108,16 @@ fun MyProfileScreen(
         }
     }
 
+    val statusText = remember(isInvisible, isOnline, lastSeen, tick) {
+        getStatusText(isInvisible, lastSeen, isOnline)
+    }
+    val dotColor = when {
+        isInvisible -> VioletColor
+        statusText == "В сети" -> Color(0xFF43DD91)
+        else -> Color.Gray
+    }
+    val displayName = myRealName.ifBlank { myNickname }
+
     if (showQrCode) {
         AlertDialog(
             onDismissRequest = { showQrCode = false },
@@ -89,123 +125,131 @@ fun MyProfileScreen(
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Покажите этот код другу", color = Color.Gray, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(Modifier.height(8.dp))
                     MoonQrCode(text = myPublicId)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(myPublicId, color = VioletColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             },
-            confirmButton = { TextButton(onClick = { showQrCode = false }) { Text("Закрыть", color = VioletColor) } },
+            confirmButton = {
+                TextButton(onClick = { showQrCode = false }) { Text("Закрыть", color = VioletColor) }
+            },
             containerColor = Panel
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("Мой профиль", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(100.dp)
-                .clip(CircleShape)
-                .background(Raised)
-                .clickable(enabled = !isUploading) { pickImageLauncher.launch("image/*") },
-            contentAlignment = Alignment.Center
-        ) {
-            if (avatarUrl.isNotBlank()) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = "Аватар",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(60.dp))
-            }
-            if (isUploading) {
-                CircularProgressIndicator(color = VioletColor, modifier = Modifier.size(32.dp))
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (isUploading) "Загрузка..." else "Нажмите, чтобы сменить фото",
-            color = Color.Gray,
-            fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = { showQrCode = true },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = VioletColor)
-        ) {
-            Text("Показать мой QR-код")
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text("Имя и Фамилия (видят все):", color = Color.Gray, fontSize = 12.sp)
-        OutlinedTextField(
-            value = editRealName,
-            onValueChange = { editRealName = it },
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text("Никнейм (виден в чате):", color = Color.Gray, fontSize = 12.sp)
-        OutlinedTextField(
-            value = editNickname,
-            onValueChange = { editNickname = it },
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text("О себе:", color = Color.Gray, fontSize = 12.sp)
-        OutlinedTextField(
-            value = editBio,
-            onValueChange = { editBio = it },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3,
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VioletColor)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Невидимка (скрыть статус)", color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Switch(
-                checked = isInvisible,
-                onCheckedChange = { checked ->
-                    isInvisible = checked
-                    db.collection("users").document(myHardwareId).update("isInvisible", checked)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = VioletColor,
-                    uncheckedThumbColor = Color.Gray,
-                    uncheckedTrackColor = Raised
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = {
+    if (showEditDialog) {
+        EditProfileDialog(
+            initialRealName = myRealName,
+            initialNickname = myNickname,
+            initialBio = myBio,
+            onDismiss = { showEditDialog = false },
+            onSave = { real, nick, bio ->
                 db.collection("users").document(myHardwareId)
-                    .set(mapOf("nickname" to editNickname, "realName" to editRealName, "bio" to editBio), SetOptions.merge())
+                    .set(
+                        mapOf("realName" to real, "nickname" to nick, "bio" to bio),
+                        SetOptions.merge()
+                    )
                     .addOnSuccessListener {
-                        onSave(editNickname, editRealName, editBio)
+                        onSave(nick, real, bio)
+                        showEditDialog = false
                         Toast.makeText(context, "Профиль сохранён", Toast.LENGTH_SHORT).show()
                     }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
-        ) { Text("Сохранить изменения", color = Color.White) }
+            }
+        )
+    }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Ваш Lunveil ID: $myPublicId", color = VioletColor, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 32.dp)
+    ) {
+        Spacer(Modifier.height(4.dp))
+        ProfileCoverHeader(
+            avatarUrl = avatarUrl,
+            isUploading = isUploading,
+            onAvatarClick = { pickImageLauncher.launch("image/*") }
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(displayName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            IconButton(onClick = { showEditDialog = true }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Edit, "Редактировать", tint = Lilac, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            ProfileStatusPill(statusText = statusText, dotColor = dotColor)
+        }
+
+        Spacer(Modifier.height(20.dp))
+        ProfileIdCard(publicId = myPublicId) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Lunveil ID", myPublicId))
+            Toast.makeText(context, "ID скопирован", Toast.LENGTH_SHORT).show()
+        }
+
+        Spacer(Modifier.height(10.dp))
+        ProfileBioCard(bio = myBio) { showEditDialog = true }
+
+        Spacer(Modifier.height(16.dp))
+        InvisibleSwitchCard(checked = isInvisible) { checked ->
+            isInvisible = checked
+            db.collection("users").document(myHardwareId).update("isInvisible", checked)
+        }
+
+        Spacer(Modifier.height(8.dp))
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Edit) },
+            title = "Редактировать профиль",
+            onClick = { showEditDialog = true }
+        )
+        ProfileMenuItem(
+            leading = { LunveilQrIcon(modifier = Modifier.size(24.dp), color = VioletColor) },
+            title = "QR-код",
+            subtitle = "Поделиться профилем",
+            onClick = { showQrCode = true }
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Settings) },
+            title = "Настройки",
+            onClick = soon
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Notifications) },
+            title = "Уведомления",
+            subtitle = "Звуки, вибрация, уведомления",
+            onClick = soon
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Lock) },
+            title = "Конфиденциальность",
+            onClick = soon
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Lock) },
+            title = "Безопасность",
+            onClick = soon
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.List) },
+            title = "Устройства",
+            subtitle = "Управление сессиями",
+            onClick = soon
+        )
+        ProfileMenuItem(
+            leading = { ProfileMenuIcon(Icons.Default.Info) },
+            title = "О приложении",
+            subtitle = "Версия 1.0.0",
+            onClick = soon
+        )
     }
 }
