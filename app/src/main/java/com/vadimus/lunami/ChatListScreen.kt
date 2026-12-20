@@ -16,11 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
@@ -45,19 +47,15 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                             val lastSenderName = doc.getString("lastSenderName") ?: ""
                             val lastTime = readLong(doc.get("lastTimestamp"))
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
-                            val rawUnread = unreadMap?.get(myHardwareId)
-                                ?: doc.get("unreadCounts.$myHardwareId")
+                            val rawUnread = unreadMap?.get(myHardwareId) ?: doc.get("unreadCounts.$myHardwareId")
                             val myUnread = readInt(rawUnread)
 
                             db.collection("users").document(otherId).get()
                                 .addOnSuccessListener { userDoc ->
                                     val nickname = userDoc.getString("nickname") ?: "Неизвестный"
                                     val realName = userDoc.getString("realName") ?: ""
-                                    val displayName = realName.trim()
-                                        .split(" ")
-                                        .firstOrNull()
-                                        ?.takeIf { it.isNotBlank() }
-                                        ?: nickname
+                                    val avatar = userDoc.getString("avatarUrl") ?: ""
+                                    val displayName = realName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: nickname
                                     chatList.removeAll { it.chatId == doc.id }
                                     chatList.add(
                                         ChatItem(
@@ -67,7 +65,8 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                             lastSenderName = lastSenderName,
                                             lastTimestamp = lastTime,
                                             unreadCount = myUnread,
-                                            lastSenderId = lastSenderId
+                                            lastSenderId = lastSenderId,
+                                            otherAvatarUrl = avatar
                                         )
                                     )
                                     chatList.sortByDescending { it.lastTimestamp }
@@ -92,10 +91,7 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(chatList) { _, chat ->
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                            .clickable { onChatClick(chat.chatId, chat.otherUserName) },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onChatClick(chat.chatId, chat.otherUserName) },
                         colors = CardDefaults.cardColors(containerColor = Panel),
                         border = BorderStroke(1.dp, Raised),
                         shape = RoundedCornerShape(12.dp)
@@ -105,14 +101,20 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                 modifier = Modifier.size(50.dp).clip(CircleShape).background(Raised),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Person, null, tint = Lilac)
+                                if (chat.otherAvatarUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = chat.otherAvatarUrl,
+                                        contentDescription = "Аватар",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Person, null, tint = Lilac)
+                                }
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(chat.otherUserName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                     Text(formatTime(chat.lastTimestamp), color = Color.Gray, fontSize = 12.sp)
                                 }
@@ -134,8 +136,7 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                     )
                                     if (chat.unreadCount > 0) {
                                         Box(
-                                            modifier = Modifier.padding(start = 8.dp).size(20.dp)
-                                                .clip(CircleShape).background(VioletColor),
+                                            modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(VioletColor),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(chat.unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
