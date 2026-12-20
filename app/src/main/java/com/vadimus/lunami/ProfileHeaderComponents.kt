@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -50,19 +49,32 @@ fun ProfileCoverHeader(
                 )
         ) {
             Canvas(Modifier.fillMaxSize()) {
+                // Мягкое свечение: радиус больше экрана, чтобы край не был виден
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(VioletColor.copy(alpha = 0.45f), Color.Transparent)
+                        colors = listOf(
+                            VioletColor.copy(alpha = 0.35f),
+                            VioletColor.copy(alpha = 0.12f),
+                            Color.Transparent
+                        ),
+                        radius = size.width * 1.1f,
+                        center = Offset(size.width * 0.85f, size.height * 0.20f)
                     ),
-                    radius = size.width * 0.55f,
-                    center = Offset(size.width * 0.82f, size.height * 0.25f)
+                    radius = size.width * 1.1f,
+                    center = Offset(size.width * 0.85f, size.height * 0.20f)
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Lilac.copy(alpha = 0.25f), Color.Transparent)
+                        colors = listOf(
+                            Lilac.copy(alpha = 0.20f),
+                            Lilac.copy(alpha = 0.06f),
+                            Color.Transparent
+                        ),
+                        radius = size.width * 0.9f,
+                        center = Offset(size.width * 0.10f, size.height * 0.80f)
                     ),
-                    radius = size.width * 0.40f,
-                    center = Offset(size.width * 0.15f, size.height * 0.75f)
+                    radius = size.width * 0.9f,
+                    center = Offset(size.width * 0.10f, size.height * 0.80f)
                 )
             }
         }
@@ -159,7 +171,7 @@ fun ProfileIdCard(publicId: String, onCopy: () -> Unit) {
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.AccountCircle, null, tint = VioletColor, modifier = Modifier.size(28.dp))
+        IdCardIcon(Modifier.size(28.dp), VioletColor)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("ID пользователя", color = Color.Gray, fontSize = 11.sp)
@@ -232,6 +244,48 @@ fun CopyIconSmall(
             size = Size(w * 0.58f, h * 0.66f),
             cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
             style = Stroke(width = stroke)
+        )
+    }
+}
+
+@Composable
+fun IdCardIcon(modifier: Modifier = Modifier, color: Color) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.09f
+
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.06f, h * 0.22f),
+            size = Size(w * 0.88f, h * 0.56f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+            style = Stroke(width = stroke)
+        )
+        // Голова человечка внутри карточки
+        drawCircle(color = color, radius = w * 0.08f, center = Offset(w * 0.30f, h * 0.46f))
+        // Плечи
+        drawArc(
+            color = color,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.20f, h * 0.52f),
+            size = Size(w * 0.20f, h * 0.14f),
+            style = Stroke(width = stroke)
+        )
+        // Две линии справа (текст на карте)
+        drawLine(
+            color = color,
+            start = Offset(w * 0.52f, h * 0.42f),
+            end = Offset(w * 0.84f, h * 0.42f),
+            strokeWidth = stroke
+        )
+        drawLine(
+            color = color,
+            start = Offset(w * 0.52f, h * 0.56f),
+            end = Offset(w * 0.74f, h * 0.56f),
+            strokeWidth = stroke
         )
     }
 }
