@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -32,6 +33,12 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
+    var showThemeScreen by remember { mutableStateOf(false) }
+
+    if (showThemeScreen) {
+        ThemeSelectionScreen(onBack = { showThemeScreen = false })
+        return
+    }
 
     var soundEnabled by remember { mutableStateOf(SettingsPrefs.isSoundEnabled(context)) }
     var vibrationEnabled by remember { mutableStateOf(SettingsPrefs.isVibrationEnabled(context)) }
@@ -54,6 +61,12 @@ fun SettingsScreen() {
         )
 
         SectionTitle("Внешний вид")
+        SettingsClickRow(
+            icon = Icons.Default.Star,
+            title = "Тема",
+            subtitle = ThemeManager.currentTheme.name,
+            onClick = { showThemeScreen = true }
+        )
         SettingsSwitchRow(
             icon = Icons.Default.Star,
             title = "Тёмная тема",
@@ -104,9 +117,7 @@ fun SettingsScreen() {
             icon = Icons.Default.List,
             title = "Очистить кэш",
             subtitle = "Освободить временные файлы",
-            onClick = {
-                Toast.makeText(context, "Кэш очищен", Toast.LENGTH_SHORT).show()
-            }
+            onClick = { Toast.makeText(context, "Кэш очищен", Toast.LENGTH_SHORT).show() }
         )
 
         SectionTitle("О приложении")
@@ -140,17 +151,18 @@ private fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Panel)
-            .border(1.dp, Raised, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = VioletColor, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontSize = 15.sp)
@@ -163,9 +175,9 @@ private fun SettingsSwitchRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = VioletColor,
+                checkedTrackColor = accent,
                 uncheckedThumbColor = Color.Gray,
-                uncheckedTrackColor = Raised
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         )
     }
@@ -178,18 +190,19 @@ private fun SettingsClickRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Panel)
-            .border(1.dp, Raised, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
             .clickable { onClick() }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = VioletColor, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontSize = 15.sp)
@@ -197,6 +210,6 @@ private fun SettingsClickRow(
                 Text(subtitle, color = Color.Gray, fontSize = 11.sp)
             }
         }
-        Text("›", color = Lilac, fontSize = 22.sp)
+        Text("›", color = accent, fontSize = 22.sp)
     }
 }
