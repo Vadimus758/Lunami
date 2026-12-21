@@ -35,6 +35,10 @@ fun ProfileCoverHeader(
     isUploading: Boolean,
     onAvatarClick: () -> Unit
 ) {
+    val theme = ThemeManager.currentTheme
+    val accent = theme.accent
+    val accentLight = theme.accentLight
+
     Box(modifier = Modifier.fillMaxWidth().height(220.dp)) {
         Box(
             modifier = Modifier
@@ -42,19 +46,14 @@ fun ProfileCoverHeader(
                 .height(150.dp)
                 .align(Alignment.TopCenter)
                 .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF1A0B2E), Color(0xFF3A1C71), Color(0xFF1D1533))
-                    )
-                )
+                .background(Brush.verticalGradient(theme.gradient))
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                // Мягкое свечение: радиус больше экрана, чтобы край не был виден
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            VioletColor.copy(alpha = 0.35f),
-                            VioletColor.copy(alpha = 0.12f),
+                            accent.copy(alpha = 0.35f),
+                            accent.copy(alpha = 0.12f),
                             Color.Transparent
                         ),
                         radius = size.width * 1.1f,
@@ -66,8 +65,8 @@ fun ProfileCoverHeader(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Lilac.copy(alpha = 0.20f),
-                            Lilac.copy(alpha = 0.06f),
+                            accentLight.copy(alpha = 0.20f),
+                            accentLight.copy(alpha = 0.06f),
                             Color.Transparent
                         ),
                         radius = size.width * 0.9f,
@@ -85,7 +84,7 @@ fun ProfileCoverHeader(
                     .fillMaxSize()
                     .clip(CircleShape)
                     .background(Raised)
-                    .border(2.dp, VioletColor.copy(alpha = 0.8f), CircleShape)
+                    .border(2.dp, accent.copy(alpha = 0.8f), CircleShape)
                     .clickable(enabled = !isUploading) { onAvatarClick() },
                 contentAlignment = Alignment.Center
             ) {
@@ -100,7 +99,7 @@ fun ProfileCoverHeader(
                     Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(64.dp))
                 }
                 if (isUploading) {
-                    CircularProgressIndicator(color = VioletColor, modifier = Modifier.size(34.dp))
+                    CircularProgressIndicator(color = accent, modifier = Modifier.size(34.dp))
                 }
             }
             Box(
@@ -109,10 +108,10 @@ fun ProfileCoverHeader(
                     .offset(x = 2.dp, y = 2.dp)
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(VioletColor),
+                    .background(accent),
                 contentAlignment = Alignment.Center
             ) {
-                CameraBadgeIcon(Modifier.size(18.dp), Color.White, VioletColor)
+                CameraBadgeIcon(Modifier.size(18.dp), Color.White, accent)
             }
         }
     }
@@ -121,8 +120,8 @@ fun ProfileCoverHeader(
 @Composable
 fun CameraBadgeIcon(
     modifier: Modifier = Modifier,
-    color: Color = Color.White,
-    holeColor: Color = VioletColor
+    color: Color,
+    holeColor: Color
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
@@ -217,8 +216,8 @@ fun ProfileBioCard(bio: String, onClick: () -> Unit) {
 @Composable
 fun CopyIconSmall(
     modifier: Modifier = Modifier,
-    color: Color = Lilac,
-    holeColor: Color = Panel
+    color: Color,
+    holeColor: Color
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
@@ -262,9 +261,7 @@ fun IdCardIcon(modifier: Modifier = Modifier, color: Color) {
             cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
             style = Stroke(width = stroke)
         )
-        // Голова человечка внутри карточки
         drawCircle(color = color, radius = w * 0.08f, center = Offset(w * 0.30f, h * 0.46f))
-        // Плечи
         drawArc(
             color = color,
             startAngle = 180f,
@@ -274,7 +271,6 @@ fun IdCardIcon(modifier: Modifier = Modifier, color: Color) {
             size = Size(w * 0.20f, h * 0.14f),
             style = Stroke(width = stroke)
         )
-        // Две линии справа (текст на карте)
         drawLine(
             color = color,
             start = Offset(w * 0.52f, h * 0.42f),
