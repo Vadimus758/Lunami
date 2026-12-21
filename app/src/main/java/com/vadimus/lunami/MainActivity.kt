@@ -28,20 +28,24 @@ class MainActivity : ComponentActivity() {
         controller.isAppearanceLightStatusBars = false
         controller.isAppearanceLightNavigationBars = false
 
+        ThemeManager.init(this)
+
         setContent {
+            val theme = ThemeManager.currentTheme
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = VioletColor,
-                    background = Void,
-                    surface = Panel,
+                    primary = theme.accent,
                     onPrimary = Color.White,
+                    secondary = theme.accentLight,
+                    background = theme.gradient.first(),
                     onBackground = Color.White,
-                    onSurface = Color.White
+                    surface = theme.panel,
+                    onSurface = Color.White,
+                    surfaceVariant = theme.raised,
+                    onSurfaceVariant = Color.White
                 )
             ) {
-                val gradientBrush = Brush.verticalGradient(
-                    colors = listOf(Void, Panel, Color(0xFF2A1B4D))
-                )
+                val gradientBrush = Brush.verticalGradient(theme.gradient)
                 Box(modifier = Modifier.fillMaxSize().background(gradientBrush)) {
                     MainApp()
                 }
