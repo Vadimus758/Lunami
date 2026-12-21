@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +33,18 @@ class MainActivity : ComponentActivity() {
 
         ThemeManager.init(this)
 
+        // Запускаем анонимный вход Firebase Auth (если ещё не вошли)
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                AuthManager.signInAnonymously()
+            } catch (e: Exception) {
+                // Если вход не удался — приложение всё равно откроется,
+                // но при попытке работы с Firestore могут быть ошибки.
+                // Можно показать Toast или лог.
+                android.util.Log.e("LunamiAuth", "Auto sign-in failed", e)
+            }
+        }
+
         setContent {
             val theme = ThemeManager.currentTheme
             MaterialTheme(
@@ -46,7 +61,11 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 val gradientBrush = Brush.verticalGradient(theme.gradient)
-                Box(modifier = Modifier.fillMaxSize().background(gradientBrush)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(gradientBrush)
+                ) {
                     MainApp()
                 }
             }
