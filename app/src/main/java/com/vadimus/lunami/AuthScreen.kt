@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun AuthScreen(
-    onDeviceLogin: () -> Unit,
+    onAnonymousLogin: () -> Unit,
     onRecovery: () -> Unit
 ) {
     AuthBackground {
@@ -35,11 +35,8 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.weight(0.6f))
-
             NeonMoonLogo(logoSize = 200)
-
             Spacer(Modifier.height(24.dp))
-
             Text(
                 "LUNVEIL",
                 color = Color.White,
@@ -54,12 +51,12 @@ fun AuthScreen(
                 fontSize = 14.sp,
                 letterSpacing = 1.sp
             )
-
             Spacer(Modifier.height(48.dp))
-
             Button(
-                onClick = onDeviceLogin,
-                modifier = Modifier.fillMaxWidth().height(58.dp),
+                onClick = onAnonymousLogin,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
             ) {
@@ -73,7 +70,9 @@ fun AuthScreen(
             Spacer(Modifier.height(14.dp))
             OutlinedButton(
                 onClick = onRecovery,
-                modifier = Modifier.fillMaxWidth().height(58.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Lilac)
             ) {
@@ -83,9 +82,7 @@ fun AuthScreen(
                     fontWeight = FontWeight.Medium
                 )
             }
-
             Spacer(Modifier.weight(0.4f))
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -116,7 +113,6 @@ fun AuthScreen(
                     )
                 }
             }
-
             Spacer(Modifier.height(10.dp))
             Text("Версия 1.0.0", color = Color.DarkGray, fontSize = 11.sp)
             Spacer(Modifier.height(8.dp))
