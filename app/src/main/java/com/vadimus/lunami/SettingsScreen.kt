@@ -53,7 +53,7 @@ fun SettingsScreen() {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        SectionTitle("Основное")
+        SettingsSectionTitle("Основное")
         SettingsClickRow(
             icon = Icons.Default.Star,
             title = "Тема",
@@ -73,7 +73,7 @@ fun SettingsScreen() {
             onClick = { subScreen = "privacy" }
         )
 
-        SectionTitle("Данные")
+        SettingsSectionTitle("Данные")
         SettingsClickRow(
             icon = Icons.Default.List,
             title = "Данные и кэш",
@@ -81,7 +81,7 @@ fun SettingsScreen() {
             onClick = { subScreen = "data" }
         )
 
-        SectionTitle("О приложении")
+        SettingsSectionTitle("О приложении")
         SettingsClickRow(
             icon = Icons.Default.Info,
             title = "О Lunveil",
@@ -92,7 +92,7 @@ fun SettingsScreen() {
 }
 
 @Composable
-fun SectionTitle(text: String) {
+fun SettingsSectionTitle(text: String) {
     Text(
         text = text,
         color = Color.Gray,
