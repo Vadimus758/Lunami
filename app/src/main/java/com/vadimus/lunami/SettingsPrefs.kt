@@ -8,6 +8,7 @@ object SettingsPrefs {
     private const val KEY_VIBRATION = "vibration_enabled"
     private const val KEY_SHOW_STATUS = "show_status"
     private const val KEY_DARK_THEME = "dark_theme"
+    private const val KEY_THEME_ID = "theme_id"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -38,5 +39,12 @@ object SettingsPrefs {
 
     fun setDarkThemeEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_DARK_THEME, enabled).apply()
+    }
+
+    fun getThemeId(context: Context): String =
+        prefs(context).getString(KEY_THEME_ID, "violet") ?: "violet"
+
+    fun setThemeId(context: Context, id: String) {
+        prefs(context).edit().putString(KEY_THEME_ID, id).apply()
     }
 }
