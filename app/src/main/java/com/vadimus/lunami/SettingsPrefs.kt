@@ -9,6 +9,7 @@ object SettingsPrefs {
     private const val KEY_SHOW_STATUS = "show_status"
     private const val KEY_DARK_THEME = "dark_theme"
     private const val KEY_THEME_ID = "theme_id"
+    private const val KEY_VOLUME = "notification_volume"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -46,5 +47,12 @@ object SettingsPrefs {
 
     fun setThemeId(context: Context, id: String) {
         prefs(context).edit().putString(KEY_THEME_ID, id).apply()
+    }
+
+    fun getNotificationVolume(context: Context): Float =
+        prefs(context).getFloat(KEY_VOLUME, 1f)
+
+    fun setNotificationVolume(context: Context, value: Float) {
+        prefs(context).edit().putFloat(KEY_VOLUME, value).apply()
     }
 }
