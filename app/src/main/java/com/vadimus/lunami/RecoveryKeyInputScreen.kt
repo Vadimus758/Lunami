@@ -33,6 +33,7 @@ fun RecoveryKeyInputScreen(
     var key by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+    val accent = ThemeManager.currentTheme.accent
 
     AuthBackground {
         Column(
@@ -62,7 +63,7 @@ fun RecoveryKeyInputScreen(
                 Canvas(Modifier.fillMaxSize()) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(VioletColor.copy(alpha = 0.42f), Color.Transparent)
+                            colors = listOf(accent.copy(alpha = 0.42f), Color.Transparent)
                         ),
                         radius = size.width * 0.75f,
                         center = Offset(size.width / 2f, size.height / 2f)
@@ -73,7 +74,7 @@ fun RecoveryKeyInputScreen(
                         .size(86.dp)
                         .clip(CircleShape)
                         .background(Panel)
-                        .border(2.dp, VioletColor.copy(alpha = 0.75f), CircleShape),
+                        .border(2.dp, accent.copy(alpha = 0.75f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -119,11 +120,11 @@ fun RecoveryKeyInputScreen(
                     letterSpacing = 2.sp
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = VioletColor,
+                    focusedBorderColor = accent,
                     unfocusedBorderColor = Raised,
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
-                    cursorColor = VioletColor,
+                    cursorColor = accent,
                     focusedContainerColor = Panel,
                     unfocusedContainerColor = Panel
                 )
@@ -164,7 +165,7 @@ fun RecoveryKeyInputScreen(
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
+                colors = ButtonDefaults.buttonColors(containerColor = accent)
             ) {
                 Text(
                     if (loading) "Проверяем..." else "Восстановить",
@@ -189,7 +190,7 @@ fun RecoveryKeyInputScreen(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(VioletColor.copy(alpha = 0.15f)),
+                        .background(accent.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
