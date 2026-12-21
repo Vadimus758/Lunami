@@ -24,19 +24,14 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
+    val theme = ThemeManager.currentTheme
+    val accent = theme.accent
+    val accentLight = theme.accentLight
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF090713),
-                        Color(0xFF130E23),
-                        Color(0xFF1E1238),
-                        Color(0xFF2A1B4D)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(theme.gradient))
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
@@ -49,9 +44,9 @@ fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
                 drawCircle(Color.White.copy(alpha = alpha), radius = r, center = Offset(x, y))
             }
             drawStarCross(Offset(w * 0.12f, h * 0.16f), w * 0.022f, Color.White.copy(alpha = 0.85f))
-            drawStarCross(Offset(w * 0.86f, h * 0.12f), w * 0.016f, Lilac.copy(alpha = 0.9f))
+            drawStarCross(Offset(w * 0.86f, h * 0.12f), w * 0.016f, accentLight.copy(alpha = 0.9f))
             drawStarCross(Offset(w * 0.78f, h * 0.42f), w * 0.012f, Color.White.copy(alpha = 0.6f))
-            drawStarCross(Offset(w * 0.20f, h * 0.70f), w * 0.010f, VioletColor.copy(alpha = 0.7f))
+            drawStarCross(Offset(w * 0.20f, h * 0.70f), w * 0.010f, accent.copy(alpha = 0.7f))
         }
         content()
     }
@@ -64,11 +59,12 @@ private fun DrawScope.drawStarCross(center: Offset, size: Float, color: Color) {
 
 @Composable
 fun NeonMoonLogo(modifier: Modifier = Modifier, logoSize: Int = 180) {
+    val accent = ThemeManager.currentTheme.accent
     Box(modifier = modifier.size(logoSize.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(VioletColor.copy(alpha = 0.38f), Color.Transparent)
+                    colors = listOf(accent.copy(alpha = 0.38f), Color.Transparent)
                 ),
                 radius = size.width * 0.75f,
                 center = Offset(size.width / 2f, size.height / 2f)
@@ -79,7 +75,7 @@ fun NeonMoonLogo(modifier: Modifier = Modifier, logoSize: Int = 180) {
                 .size((logoSize * 0.78f).dp)
                 .clip(CircleShape)
                 .background(Color.Black)
-                .border(2.dp, VioletColor.copy(alpha = 0.75f), CircleShape),
+                .border(2.dp, accent.copy(alpha = 0.75f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(
