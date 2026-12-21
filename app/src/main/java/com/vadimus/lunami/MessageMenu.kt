@@ -52,7 +52,7 @@ fun MessageDropdownMenu(
                 color = Color.White,
                 onClick = { onCopy() }
             ) { color ->
-                CopyIcon(modifier = Modifier.size(20.dp), color = color)
+                CopyIcon(modifier = Modifier.size(20.dp), color = color, holeColor = Panel)
             }
         }
         MenuItem("Поделиться", Icons.Default.Share) { onShare() }
@@ -97,13 +97,16 @@ private fun MenuItemCustomIcon(
 }
 
 @Composable
-private fun CopyIcon(modifier: Modifier = Modifier, color: Color) {
+private fun CopyIcon(
+    modifier: Modifier = Modifier,
+    color: Color,
+    holeColor: Color
+) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val stroke = w * 0.10f
 
-        // Задний лист (смещён вправо-вверх)
         drawRoundRect(
             color = color,
             topLeft = Offset(w * 0.34f, h * 0.08f),
@@ -111,10 +114,8 @@ private fun CopyIcon(modifier: Modifier = Modifier, color: Color) {
             cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
             style = Stroke(width = stroke)
         )
-
-        // Передний лист (смещён влево-вниз, перекрывает)
         drawRoundRect(
-            color = Panel,
+            color = holeColor,
             topLeft = Offset(w * 0.08f, h * 0.26f),
             size = Size(w * 0.58f, h * 0.66f),
             cornerRadius = CornerRadius(w * 0.12f, w * 0.12f)
