@@ -25,7 +25,7 @@ fun BottomNavBar(
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         NavigationBar(
-            containerColor = Panel.copy(alpha = 0.96f),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
             tonalElevation = 8.dp,
             windowInsets = WindowInsets(0, 0, 0, 0),
             modifier = Modifier.clip(RoundedCornerShape(28.dp))
@@ -70,14 +70,17 @@ fun BottomNavBar(
 }
 
 @Composable
-private fun navItemColors(): NavigationBarItemColors =
-    NavigationBarItemDefaults.colors(
-        selectedIconColor = VioletColor,
-        selectedTextColor = Lilac,
-        indicatorColor = VioletColor.copy(alpha = 0.22f),
+private fun navItemColors(): NavigationBarItemColors {
+    val accent = MaterialTheme.colorScheme.primary
+    val accentLight = MaterialTheme.colorScheme.secondary
+    return NavigationBarItemDefaults.colors(
+        selectedIconColor = accent,
+        selectedTextColor = accentLight,
+        indicatorColor = accent.copy(alpha = 0.22f),
         unselectedIconColor = androidx.compose.ui.graphics.Color.Gray,
         unselectedTextColor = androidx.compose.ui.graphics.Color.Gray
     )
+}
 
 @Composable
 private fun NavLabel(text: String) {
