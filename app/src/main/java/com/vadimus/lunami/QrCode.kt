@@ -64,6 +64,7 @@ fun LunveilQrIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
 
 @Composable
 fun MoonQrCode(text: String) {
+    val accent = ThemeManager.currentTheme.accent
     val bitmap = remember(text) {
         val writer = QRCodeWriter()
         val bitMatrix = writer.encode(text, BarcodeFormat.QR_CODE, 512, 512)
@@ -83,7 +84,11 @@ fun MoonQrCode(text: String) {
                 addOval(Rect(0f, 0f, size.width, size.height))
                 addOval(Rect(size.width * 0.4f, -size.height * 0.2f, size.width * 1.4f, size.height * 0.8f))
             }
-            drawPath(path = crescentPath, brush = Brush.radialGradient(listOf(VioletColor.copy(alpha = 0.6f), Color.Transparent)), style = Fill)
+            drawPath(
+                path = crescentPath,
+                brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.6f), Color.Transparent)),
+                style = Fill
+            )
         }
 
         Box(modifier = Modifier.size(200.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(8.dp)) {
