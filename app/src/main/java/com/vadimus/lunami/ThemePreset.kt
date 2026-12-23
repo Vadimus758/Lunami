@@ -13,62 +13,98 @@ data class ThemePreset(
 )
 
 object ThemePresets {
-    val list = listOf(
+    val all: List<ThemePreset> = listOf(
         ThemePreset(
             id = "violet",
             name = "Фиолетовая",
-            gradient = listOf(Color(0xFF090713), Color(0xFF130E23), Color(0xFF2A1B4D)),
+            gradient = listOf(Color(0xFF0B0618), Color(0xFF1A0E3A), Color(0xFF2A145C)),
+            accent = Color(0xFF7C4DFF),
+            accentLight = Color(0xFFB388FF),
+            panel = Color(0xFF17102B),
+            raised = Color(0xFF24183F)
+        ),
+        ThemePreset(
+            id = "blue",
+            name = "Синяя",
+            gradient = listOf(Color(0xFF04101F), Color(0xFF0A2440), Color(0xFF103A66)),
+            accent = Color(0xFF3D8BFF),
+            accentLight = Color(0xFF8FC2FF),
+            panel = Color(0xFF0D1B2E),
+            raised = Color(0xFF162B47)
+        ),
+        ThemePreset(
+            id = "red",
+            name = "Красная",
+            gradient = listOf(Color(0xFF180608), Color(0xFF360C12), Color(0xFF5A121C)),
+            accent = Color(0xFFFF4D5E),
+            accentLight = Color(0xFFFF9AA5),
+            panel = Color(0xFF230C10),
+            raised = Color(0xFF3A141A)
+        ),
+        ThemePreset(
+            id = "green",
+            name = "Зелёная",
+            gradient = listOf(Color(0xFF04140D), Color(0xFF0A2A1B), Color(0xFF114530)),
+            accent = Color(0xFF2ECC71),
+            accentLight = Color(0xFF8FF0B8),
+            panel = Color(0xFF0C2017),
+            raised = Color(0xFF143326)
+        ),
+        ThemePreset(
+            id = "yellow",
+            name = "Жёлтая",
+            gradient = listOf(Color(0xFF1A1404), Color(0xFF33280A), Color(0xFF4D3C10)),
+            accent = Color(0xFFFFC107),
+            accentLight = Color(0xFFFFE082),
+            panel = Color(0xFF211A09),
+            raised = Color(0xFF362B12)
+        ),
+        ThemePreset(
+            id = "mono",
+            name = "Чёрно-белая",
+            gradient = listOf(Color(0xFF080808), Color(0xFF121212), Color(0xFF1C1C1C)),
+            accent = Color(0xFFE0E0E0),
+            accentLight = Color(0xFFFFFFFF),
+            panel = Color(0xFF141414),
+            raised = Color(0xFF222222)
+        ),
+        ThemePreset(
+            id = "lunveil_void",
+            name = "Lunveil Void",
+            gradient = listOf(Color(0xFF090713), Color(0xFF130E23), Color(0xFF1D1533)),
             accent = Color(0xFF8945FF),
             accentLight = Color(0xFFB985FF),
             panel = Color(0xFF130E23),
             raised = Color(0xFF1D1533)
         ),
         ThemePreset(
-            id = "blue",
-            name = "Синяя",
-            gradient = listOf(Color(0xFF050B1A), Color(0xFF0A1A33), Color(0xFF1B3A6B)),
-            accent = Color(0xFF3B82F6),
-            accentLight = Color(0xFF60A5FA),
-            panel = Color(0xFF0D1B2E),
-            raised = Color(0xFF132743)
+            id = "lunveil_cyan",
+            name = "Lunveil Cyan",
+            gradient = listOf(Color(0xFF050B10), Color(0xFF0A1620), Color(0xFF102333)),
+            accent = Color(0xFF46DCE6),
+            accentLight = Color(0xFF9BF0F5),
+            panel = Color(0xFF0C1620),
+            raised = Color(0xFF152736)
         ),
         ThemePreset(
-            id = "red",
-            name = "Красная",
-            gradient = listOf(Color(0xFF1A0505), Color(0xFF2A0A0A), Color(0xFF4A1010)),
-            accent = Color(0xFFEF4444),
-            accentLight = Color(0xFFF87171),
-            panel = Color(0xFF1F0B0B),
-            raised = Color(0xFF2E1111)
+            id = "lunveil_lilac",
+            name = "Lunveil Lilac",
+            gradient = listOf(Color(0xFF0B0714), Color(0xFF1A1030), Color(0xFF2A184D)),
+            accent = Color(0xFFB985FF),
+            accentLight = Color(0xFFD8B8FF),
+            panel = Color(0xFF17102B),
+            raised = Color(0xFF261A42)
         ),
         ThemePreset(
-            id = "green",
-            name = "Зелёная",
-            gradient = listOf(Color(0xFF051A0F), Color(0xFF0A2E1A), Color(0xFF145A32)),
-            accent = Color(0xFF22C55E),
-            accentLight = Color(0xFF4ADE80),
-            panel = Color(0xFF0B1F12),
-            raised = Color(0xFF12301C)
-        ),
-        ThemePreset(
-            id = "yellow",
-            name = "Жёлтая",
-            gradient = listOf(Color(0xFF1A1A05), Color(0xFF2E2E0A), Color(0xFF5A5A14)),
-            accent = Color(0xFFEAB308),
-            accentLight = Color(0xFFFACC15),
-            panel = Color(0xFF1F1F0B),
-            raised = Color(0xFF2E2E11)
-        ),
-        ThemePreset(
-            id = "mono",
-            name = "Чёрно-белая",
-            gradient = listOf(Color(0xFF0A0A0A), Color(0xFF1A1A1A), Color(0xFF2A2A2A)),
-            accent = Color(0xFF9CA3AF),
-            accentLight = Color(0xFFD1D5DB),
-            panel = Color(0xFF141414),
-            raised = Color(0xFF222222)
+            id = "lunveil_mono",
+            name = "Lunveil Mono",
+            gradient = listOf(Color(0xFF090713), Color(0xFF101018), Color(0xFF171722)),
+            accent = Color(0xFF8945FF),
+            accentLight = Color(0xFFB985FF),
+            panel = Color(0xFF11111A),
+            raised = Color(0xFF1D1D2B)
         )
     )
 
-    fun byId(id: String): ThemePreset = list.firstOrNull { it.id == id } ?: list.first()
+    fun findById(id: String?): ThemePreset? = all.firstOrNull { it.id == id }
 }
