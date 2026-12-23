@@ -1,7 +1,6 @@
 package com.vadimus.lunami
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,19 +28,17 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private fun generatePrettyId(): String {
-    val part1 = (1000..9999).random()
-    val part2 = (1000..9999).random()
-    return "$part1-$part2"
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainApp() {
     val context = LocalContext.current
+    val deviceAuth = remember { DeviceAuth(context) }
+    var storedId by remember { mutableStateOf<String?>(deviceAuth.getStoredId()) }
+    var showRecoveryInput by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val currentUser = AuthManager.currentUserState.value
 
+    // Фоновый анонимный вход нужен только чтобы правила Firestore (request.auth != null) работали.
+    // Его uid НЕ используется как ключ аккаунта.
     LaunchedEffect(Unit) {
         if (AuthManager.currentUser == null) {
             try {
@@ -51,41 +48,29 @@ fun MainApp() {
         }
     }
 
-    if (currentUser == null) {
-        AuthScreen(
-            onAnonymousLogin = {
-                scope.launch {
-                    try {
-                        AuthManager.signInAnonymously()
-                    } catch (e: Exception) {
-                        Toast.makeText(
-                            context,
-                            "Ошибка входа: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+    if (storedId == null) {
+        if (showRecoveryInput) {
+            RecoveryKeyInputScreen(
+                onBack = { showRecoveryInput = false },
+                onRecovered = { id ->
+                    deviceAuth.saveId(id)
+                    storedId = id
                 }
-            },
-            onRecovery = {
-                scope.launch {
-                    try {
-                        AuthManager.signInAnonymously()
-                    } catch (e: Exception) {
-                        Toast.makeText(
-                            context,
-                            "Ошибка входа: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-        )
+            )
+        } else {
+            AuthScreen(
+                onAnonymousLogin = {
+                    val id = deviceAuth.generateHardwareId()
+                    deviceAuth.saveId(id)
+                    storedId = id
+                },
+                onRecovery = { showRecoveryInput = true }
+            )
+        }
         return
     }
 
-    val uid = currentUser.uid
-    val myHardwareId = remember(uid) { uid }
-
+    val myHardwareId = storedId!!
     val db = remember { FirebaseFirestore.getInstance() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -187,7 +172,7 @@ fun MainApp() {
                 myBio = document.getString("bio") ?: ""
                 myAvatarUrl = document.getString("avatarUrl") ?: ""
             } else {
-                val newId = generatePrettyId()
+                val newId = deviceAuth.generatePrettyId()
                 val defaultNick = "@user_${newId.take(4)}"
                 userRef.set(
                     hashMapOf(
