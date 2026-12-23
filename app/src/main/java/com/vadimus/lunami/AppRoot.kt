@@ -53,7 +53,7 @@ fun MainApp() {
 
     if (currentUser == null) {
         AuthScreen(
-            onDeviceLogin = {
+            onAnonymousLogin = {
                 scope.launch {
                     try {
                         AuthManager.signInAnonymously()
