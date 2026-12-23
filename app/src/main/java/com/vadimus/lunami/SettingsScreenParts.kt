@@ -74,7 +74,7 @@ fun AdvancedSettingsScreen(myHardwareId: String, myPublicId: String) {
     var flagSecure by remember { mutableStateOf(BiometricPrefs.isFlagSecure(context)) }
 
     var showThemeSelection by remember { mutableStateOf(false) }
-    var showNexusPreview by remember { mutableStateOf(false) }
+    var showDesignPreview by remember { mutableStateOf(false) }
     var showRegenKeyDialog by remember { mutableStateOf(false) }
     var newKeyToShow by remember { mutableStateOf<String?>(null) }
     var showChangeIdDialog by remember { mutableStateOf(false) }
@@ -94,19 +94,25 @@ fun AdvancedSettingsScreen(myHardwareId: String, myPublicId: String) {
         ThemeSelectionScreen(onBack = { showThemeSelection = false })
         return
     }
-    if (showNexusPreview) {
-        NexusPreviewScreen(onBack = { showNexusPreview = false })
+    if (showDesignPreview) {
+        DesignPreviewScreen(onBack = { showDesignPreview = false })
         return
     }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        Text("Настройки", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 14.dp))
+        Text(
+            "Настройки",
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 14.dp)
+        )
 
         SettingsAppearanceSection(
             onThemeClick = { showThemeSelection = true },
-            onNexusPreviewClick = { showNexusPreview = true }
+            onDesignPreviewClick = { showDesignPreview = true }
         )
 
         SettingsSecuritySection(
