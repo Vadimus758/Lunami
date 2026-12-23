@@ -3,18 +3,39 @@ package com.vadimus.lunami
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +52,7 @@ import com.google.firebase.firestore.QuerySnapshot
 fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
     val chatList = remember { mutableStateListOf<ChatItem>() }
+    val theme = ThemeManager.currentTheme
 
     LaunchedEffect(myHardwareId) {
         db.collection("chats")
@@ -47,7 +69,8 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                             val lastSenderName = doc.getString("lastSenderName") ?: ""
                             val lastTime = readLong(doc.get("lastTimestamp"))
                             val unreadMap = doc.get("unreadCounts") as? Map<*, *>
-                            val rawUnread = unreadMap?.get(myHardwareId) ?: doc.get("unreadCounts.$myHardwareId")
+                            val rawUnread = unreadMap?.get(myHardwareId)
+                                ?: doc.get("unreadCounts.$myHardwareId")
                             val myUnread = readInt(rawUnread)
 
                             db.collection("users").document(otherId).get()
@@ -55,7 +78,9 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                     val nickname = userDoc.getString("nickname") ?: "Неизвестный"
                                     val realName = userDoc.getString("realName") ?: ""
                                     val avatar = userDoc.getString("avatarUrl") ?: ""
-                                    val displayName = realName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: nickname
+                                    val displayName = realName.trim().split(" ").firstOrNull()
+                                        ?.takeIf { it.isNotBlank() } ?: nickname
+
                                     chatList.removeAll { it.chatId == doc.id }
                                     chatList.add(
                                         ChatItem(
@@ -77,28 +102,48 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
             }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+    ) {
         if (chatList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     "У вас пока нет чатов.\nПерейдите во вкладку Поиск.",
-                    color = Color.Gray,
-                    fontSize = 16.sp,
+                    color = Color(0xFF9E95B8),
+                    fontSize = 15.sp,
                     textAlign = TextAlign.Center
                 )
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 itemsIndexed(chatList) { _, chat ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onChatClick(chat.chatId, chat.otherUserName) },
-                        colors = CardDefaults.cardColors(containerColor = Panel),
-                        border = BorderStroke(1.dp, Raised),
-                        shape = RoundedCornerShape(12.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onChatClick(chat.chatId, chat.otherUserName) },
+                        colors = CardDefaults.cardColors(containerColor = theme.panel),
+                        border = BorderStroke(1.dp, theme.raised),
+                        shape = RoundedCornerShape(20.dp)
                     ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(
-                                modifier = Modifier.size(50.dp).clip(CircleShape).background(Raised),
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(theme.accent, theme.accentLight)
+                                        )
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (chat.otherAvatarUrl.isNotBlank()) {
@@ -109,37 +154,75 @@ fun ChatListScreen(myHardwareId: String, onChatClick: (String, String) -> Unit) 
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    Icon(Icons.Default.Person, null, tint = Lilac)
+                                    Text(
+                                        text = chat.otherUserName.take(1).uppercase(),
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
+
                             Spacer(Modifier.width(12.dp))
+
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(chat.otherUserName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                    Text(formatTime(chat.lastTimestamp), color = Color.Gray, fontSize = 12.sp)
-                                }
-                                Spacer(Modifier.height(4.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    val prefix = if (chat.lastSenderId == myHardwareId) "Вы: "
-                                    else if (chat.lastSenderName.isNotEmpty()) "${chat.lastSenderName}: " else ""
                                     Text(
-                                        "$prefix${chat.lastMessage}",
-                                        color = if (chat.unreadCount > 0) Color.White else Color.Gray,
-                                        fontSize = 14.sp,
+                                        text = chat.otherUserName,
+                                        color = Color(0xFFF5F1FF),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = formatTime(chat.lastTimestamp),
+                                        color = Color(0xFF9E95B8),
+                                        fontSize = 11.sp
+                                    )
+                                }
+
+                                Spacer(Modifier.height(4.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val prefix = when {
+                                        chat.lastSenderId == myHardwareId -> "Вы: "
+                                        chat.lastSenderName.isNotEmpty() -> "${chat.lastSenderName}: "
+                                        else -> ""
+                                    }
+                                    Text(
+                                        text = "$prefix${chat.lastMessage}",
+                                        color = if (chat.unreadCount > 0) Color(0xFFF5F1FF) else Color(0xFF9E95B8),
+                                        fontSize = 13.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (chat.unreadCount > 0) {
+                                        Spacer(Modifier.width(8.dp))
                                         Box(
-                                            modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(VioletColor),
+                                            modifier = Modifier
+                                                .size(22.dp)
+                                                .clip(CircleShape)
+                                                .background(theme.accent),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(chat.unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = chat.unreadCount.toString(),
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     }
                                 }
