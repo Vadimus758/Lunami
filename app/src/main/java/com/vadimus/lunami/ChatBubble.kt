@@ -1,32 +1,41 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -34,195 +43,234 @@ fun ChatBubble(
     message: ChatMessage,
     isMine: Boolean,
     isRead: Boolean,
-    onImageClick: (String) -> Unit = {},
-    onReply: (ChatMessage) -> Unit = {},
-    onCopy: (ChatMessage) -> Unit = {},
-    onEdit: (ChatMessage) -> Unit = {},
-    onDelete: (ChatMessage) -> Unit = {},
-    onShare: (ChatMessage) -> Unit = {},
-    onDetails: (ChatMessage) -> Unit = {}
+    onImageClick: (String) -> Unit,
+    onReply: (ChatMessage) -> Unit,
+    onCopy: (ChatMessage) -> Unit,
+    onEdit: (ChatMessage) -> Unit,
+    onDelete: (ChatMessage) -> Unit,
+    onShare: (ChatMessage) -> Unit,
+    onDetails: (ChatMessage) -> Unit
 ) {
-    val bubbleColor = if (isMine) VioletColor else Panel
-    val shape = if (isMine) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
-    else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
-    val border: BorderStroke? = if (isMine) null else BorderStroke(1.dp, Raised)
-    val timeColor = if (isMine) Color.White.copy(alpha = 0.7f) else Color.Gray
-    var expanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
+    val theme = ThemeManager.currentTheme
+    val bubbleShape = if (isMine) {
+        RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
+    } else {
+        RoundedCornerShape(18.dp, 18.dp, 18.dp, 6.dp)
+    }
+    val bubbleBg = if (isMine) {
+        theme.accent.copy(alpha = 0.24f)
+    } else {
+        theme.panel
+    }
+    val bubbleBorder = if (isMine) {
+        theme.accent.copy(alpha = 0.85f)
+    } else {
+        theme.raised
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
     ) {
-        Text(
-            text = if (isMine) "Вы" else message.senderName.ifBlank { message.senderNickname },
-            color = Color.Gray,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(bottom = 2.dp, start = 4.dp, end = 4.dp)
-        )
-
         Box {
-            Card(
-                shape = shape,
-                colors = CardDefaults.cardColors(containerColor = bubbleColor),
-                border = border,
+            Column(
                 modifier = Modifier
-                    .widthIn(max = 270.dp)
+                    .widthIn(max = 285.dp)
+                    .clip(bubbleShape)
+                    .background(bubbleBg)
+                    .border(1.dp, bubbleBorder, bubbleShape)
                     .combinedClickable(
                         onClick = { },
-                        onLongClick = { expanded = true }
+                        onLongClick = { menuExpanded = true }
                     )
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                Column {
-                    if (message.replyToText.isNotBlank() || message.replyToSender.isNotBlank()) {
-                        Column(
+                if (message.replyToText.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = message.replyToSender,
-                                color = if (isMine) Color.White.copy(alpha = 0.85f) else Lilac,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                                .width(3.dp)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(theme.accentLight)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            if (message.replyToSender.isNotBlank()) {
+                                Text(
+                                    text = message.replyToSender,
+                                    color = theme.accentLight,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             Text(
                                 text = message.replyToText,
-                                color = if (isMine) Color.White.copy(alpha = 0.75f) else Color.Gray,
+                                color = theme.accentLight.copy(alpha = 0.85f),
                                 fontSize = 12.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 2
                             )
                         }
-                        HorizontalDivider(
-                            color = if (isMine) Color.White.copy(alpha = 0.25f) else Raised
-                        )
+                    }
+                }
+
+                when (message.type) {
+                    "image" -> {
+                        if (message.fileUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = message.fileUrl,
+                                contentDescription = "Изображение",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(190.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .combinedClickable(
+                                        onClick = { onImageClick(message.fileUrl) },
+                                        onLongClick = { menuExpanded = true }
+                                    )
+                            )
+                        }
+                        if (message.text.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = message.text,
+                                color = theme.let { androidx.compose.material3.MaterialTheme.colorScheme.onSurface },
+                                fontSize = 14.sp
+                            )
+                        }
                     }
 
-                    when {
-                        message.type == "image" && message.fileUrl.isNotBlank() -> {
-                            Column(modifier = Modifier.padding(6.dp)) {
-                                AsyncImage(
-                                    model = message.fileUrl,
-                                    contentDescription = "Фото",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Raised)
-                                        .clickable { onImageClick(message.fileUrl) }
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (message.editedAt > 0L) {
-                                        Text("изменено", color = timeColor, fontSize = 10.sp)
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
-                                    if (isMine) {
-                                        Spacer(Modifier.width(6.dp))
-                                        MoonStatus(isRead = isRead, onViolet = true)
-                                    }
-                                }
-                            }
-                        }
-                        message.type == "file" && message.fileUrl.isNotBlank() -> {
-                            val uriHandler = LocalUriHandler.current
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(
-                                    modifier = Modifier.clickable { uriHandler.openUri(message.fileUrl) },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.List,
-                                        contentDescription = null,
-                                        tint = if (isMine) Color.White else Lilac,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Column(modifier = Modifier.widthIn(max = 180.dp)) {
-                                        Text(
-                                            text = message.fileName.ifBlank { "Файл" },
-                                            color = Color.White,
-                                            fontSize = 14.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (message.fileSize > 0) {
-                                            Text(
-                                                text = formatFileSize(message.fileSize),
-                                                color = timeColor,
-                                                fontSize = 11.sp
-                                            )
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (message.editedAt > 0L) {
-                                        Text("изменено", color = timeColor, fontSize = 10.sp)
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
-                                    if (isMine) {
-                                        Spacer(Modifier.width(6.dp))
-                                        MoonStatus(isRead = isRead, onViolet = true)
-                                    }
-                                }
-                            }
-                        }
-                        else -> {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                    "file" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = "Файл",
+                                tint = theme.accentLight,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = message.text,
-                                    color = Color.White,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    text = message.fileName.ifBlank { "Файл" },
+                                    color = Color(0xFFF5F1FF),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
                                 )
-                                Spacer(Modifier.width(8.dp))
-                                if (message.editedAt > 0L) {
-                                    Text("изменено", color = timeColor, fontSize = 10.sp)
-                                    Spacer(Modifier.width(6.dp))
-                                }
-                                Text(formatTime(message.timestamp), color = timeColor, fontSize = 10.sp)
-                                if (isMine) {
-                                    Spacer(Modifier.width(6.dp))
-                                    MoonStatus(isRead = isRead, onViolet = true)
+                                if (message.fileSize > 0L) {
+                                    Text(
+                                        text = formatFileSize(message.fileSize),
+                                        color = Color(0xFF9E95B8),
+                                        fontSize = 11.sp
+                                    )
                                 }
                             }
                         }
+                    }
+
+                    else -> {
+                        Text(
+                            text = message.text,
+                            color = Color(0xFFF5F1FF),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = formatTime(message.timestamp),
+                        color = Color(0xFF9E95B8),
+                        fontSize = 10.sp
+                    )
+                    if (message.editedAt > 0L) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "изменено",
+                            color = Color(0xFF9E95B8),
+                            fontSize = 9.sp
+                        )
+                    }
+                    if (isMine) {
+                        Spacer(Modifier.width(5.dp))
+                        MessageCrescentStatus(isRead = isRead)
                     }
                 }
             }
 
-            MessageDropdownMenu(
-                expanded = expanded,
-                onDismiss = { expanded = false },
-                isMine = isMine,
-                hasText = message.text.isNotBlank(),
-                onReply = { expanded = false; onReply(message) },
-                onCopy = { expanded = false; onCopy(message) },
-                onEdit = { expanded = false; onEdit(message) },
-                onDelete = { expanded = false; onDelete(message) },
-                onShare = { expanded = false; onShare(message) },
-                onDetails = { expanded = false; onDetails(message) }
-            )
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Ответить") },
+                    onClick = {
+                        menuExpanded = false
+                        onReply(message)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Копировать") },
+                    onClick = {
+                        menuExpanded = false
+                        onCopy(message)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Поделиться") },
+                    onClick = {
+                        menuExpanded = false
+                        onShare(message)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Детали") },
+                    onClick = {
+                        menuExpanded = false
+                        onDetails(message)
+                    }
+                )
+                if (isMine && message.type == "text") {
+                    DropdownMenuItem(
+                        text = { Text("Изменить") },
+                        onClick = {
+                            menuExpanded = false
+                            onEdit(message)
+                        }
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Удалить", color = Color(0xFFFF647D)) },
+                    onClick = {
+                        menuExpanded = false
+                        onDelete(message)
+                    }
+                )
+            }
         }
     }
 }
 
 private fun formatFileSize(bytes: Long): String {
-    val kb = bytes / 1024.0
-    return if (kb < 1024) String.format(Locale.getDefault(), "%.1f КБ", kb)
-    else String.format(Locale.getDefault(), "%.1f МБ", kb / 1024.0)
+    return when {
+        bytes >= 1024L * 1024L -> String.format("%.1f МБ", bytes / (1024.0 * 1024.0))
+        bytes >= 1024L -> String.format("%.1f КБ", bytes / 1024.0)
+        else -> "$bytes Б"
+    }
 }
