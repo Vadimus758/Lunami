@@ -5,12 +5,32 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -112,34 +132,34 @@ fun AdvancedSettingsScreen(
             modifier = Modifier.padding(bottom = 14.dp)
         )
 
-        // 🔐 Безопасность
-        SettingsSectionCard(title = "🔐 Безопасность") {
+        SettingsSectionCard(title = "Безопасность") {
             SettingRow(
                 title = "Вход по отпечатку / лицу",
-                subtitle = "При запуске или возврате в приложение"
-            ) {
-                Switch(
-                    checked = biometricEnabled,
-                    onCheckedChange = { checked ->
-                        if (checked && !BiometricAuthHelper.isAnyAuthAvailable(context)) {
-                            Toast.makeText(
-                                context,
-                                "Сначала настройте отпечаток или экран блокировки в телефоне",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } else {
-                            biometricEnabled = checked
-                            BiometricPrefs.setEnabled(context, checked)
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "При запуске или возврате в приложение",
+                trailing = {
+                    Switch(
+                        checked = biometricEnabled,
+                        onCheckedChange = { checked ->
+                            if (checked && !BiometricAuthHelper.isAnyAuthAvailable(context)) {
+                                Toast.makeText(
+                                    context,
+                                    "Сначала настройте отпечаток или экран блокировки в телефоне",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                biometricEnabled = checked
+                                BiometricPrefs.setEnabled(context, checked)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             val timeoutOptions = listOf(0, 30, 60, 300)
             val timeoutLabel = when (biometricTimeout) {
@@ -152,174 +172,185 @@ fun AdvancedSettingsScreen(
                 title = "Блокировать после сворачивания",
                 subtitle = "Таймаут: $timeoutLabel",
                 onClick = {
-                    val idx = timeoutOptions.indexOf(biometricTimeout).takeIf { it >= 0 } ?: 0
+                    val idx = timeoutOptions.indexOf(biometricTimeout).coerceAtLeast(0)
                     val next = timeoutOptions[(idx + 1) % timeoutOptions.size]
                     biometricTimeout = next
                     BiometricPrefs.setTimeoutSeconds(context, next)
+                },
+                trailing = {
+                    Text("▸", color = Lilac, fontSize = 18.sp)
                 }
-            ) {
-                Text("▸", color = Lilac, fontSize = 18.sp)
-            }
+            )
 
             SettingRow(
                 title = "Защита от скриншотов",
-                subtitle = "Запрет снимков экрана в приложении"
-            ) {
-                Switch(
-                    checked = flagSecure,
-                    onCheckedChange = { checked ->
-                        flagSecure = checked
-                        BiometricPrefs.setFlagSecure(context, checked)
-                        val activity = context.findActivity()
-                        if (checked) {
-                            activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        } else {
-                            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "Запрет снимков экрана в приложении",
+                trailing = {
+                    Switch(
+                        checked = flagSecure,
+                        onCheckedChange = { checked ->
+                            flagSecure = checked
+                            BiometricPrefs.setFlagSecure(context, checked)
+                            val activity = context.findActivity()
+                            if (checked) {
+                                activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             SettingRow(
                 title = "Перегенерировать ключ восстановления",
                 subtitle = "Старый ключ перестанет действовать",
-                onClick = { showRegenKeyDialog = true }
-            ) {
-                Text("Сменить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+                onClick = { showRegenKeyDialog = true },
+                trailing = {
+                    Text("Сменить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
         }
 
-        // 👻 Приватность
-        SettingsSectionCard(title = "👻 Приватность и анонимность") {
+        SettingsSectionCard(title = "Приватность и анонимность") {
             SettingRow(
                 title = "Невидимка",
-                subtitle = "Скрывать статус «В сети» от других"
-            ) {
-                Switch(
-                    checked = isInvisible,
-                    onCheckedChange = { checked ->
-                        isInvisible = checked
-                        db.collection("users").document(myHardwareId)
-                            .set(mapOf("isInvisible" to checked), SetOptions.merge())
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "Скрывать статус «В сети» от других",
+                trailing = {
+                    Switch(
+                        checked = isInvisible,
+                        onCheckedChange = { checked ->
+                            isInvisible = checked
+                            db.collection("users").document(myHardwareId)
+                                .set(mapOf("isInvisible" to checked), SetOptions.merge())
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             SettingRow(
                 title = "Показывать статус «В сети»",
-                subtitle = "Локальная настройка отображения"
-            ) {
-                Switch(
-                    checked = showStatus,
-                    onCheckedChange = { checked ->
-                        showStatus = checked
-                        uiPrefs.edit().putBoolean(KEY_SHOW_STATUS, checked).apply()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "Локальная настройка отображения",
+                trailing = {
+                    Switch(
+                        checked = showStatus,
+                        onCheckedChange = { checked ->
+                            showStatus = checked
+                            uiPrefs.edit().putBoolean(KEY_SHOW_STATUS, checked).apply()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             SettingRow(
                 title = "Скрывать «был(а) недавно»",
-                subtitle = "Не показывать время последнего визита"
-            ) {
-                Switch(
-                    checked = hideLastSeen,
-                    onCheckedChange = { checked ->
-                        hideLastSeen = checked
-                        uiPrefs.edit().putBoolean(KEY_HIDE_LAST_SEEN, checked).apply()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "Не показывать время последнего визита",
+                trailing = {
+                    Switch(
+                        checked = hideLastSeen,
+                        onCheckedChange = { checked ->
+                            hideLastSeen = checked
+                            uiPrefs.edit().putBoolean(KEY_HIDE_LAST_SEEN, checked).apply()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             SettingRow(
                 title = "Сменить публичный ID",
                 subtitle = "Текущий: $currentPublicId",
-                onClick = { showChangeIdDialog = true }
-            ) {
-                Text("Изменить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+                onClick = { showChangeIdDialog = true },
+                trailing = {
+                    Text("Изменить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
         }
 
-        // 🔔 Уведомления и звук
-        SettingsSectionCard(title = "🔔 Звук и уведомления") {
-            SettingRow(title = "Звук сообщений") {
-                Switch(
-                    checked = soundEnabled,
-                    onCheckedChange = { checked ->
-                        soundEnabled = checked
-                        uiPrefs.edit().putBoolean(KEY_SOUND, checked).apply()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+        SettingsSectionCard(title = "Звук и уведомления") {
+            SettingRow(
+                title = "Звук сообщений",
+                trailing = {
+                    Switch(
+                        checked = soundEnabled,
+                        onCheckedChange = { checked ->
+                            soundEnabled = checked
+                            uiPrefs.edit().putBoolean(KEY_SOUND, checked).apply()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
-            SettingRow(title = "Вибрация") {
-                Switch(
-                    checked = vibrationEnabled,
-                    onCheckedChange = { checked ->
-                        vibrationEnabled = checked
-                        uiPrefs.edit().putBoolean(KEY_VIBRATION, checked).apply()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+            SettingRow(
+                title = "Вибрация",
+                trailing = {
+                    Switch(
+                        checked = vibrationEnabled,
+                        onCheckedChange = { checked ->
+                            vibrationEnabled = checked
+                            uiPrefs.edit().putBoolean(KEY_VIBRATION, checked).apply()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
 
             SettingRow(
                 title = "Тихие часы",
-                subtitle = "Не беспокоить с 23:00 до 08:00"
-            ) {
-                Switch(
-                    checked = quietHours,
-                    onCheckedChange = { checked ->
-                        quietHours = checked
-                        uiPrefs.edit().putBoolean(KEY_QUIET_HOURS, checked).apply()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = VioletColor,
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Raised
+                subtitle = "Не беспокоить с 23:00 до 08:00",
+                trailing = {
+                    Switch(
+                        checked = quietHours,
+                        onCheckedChange = { checked ->
+                            quietHours = checked
+                            uiPrefs.edit().putBoolean(KEY_QUIET_HOURS, checked).apply()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = VioletColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = Raised
+                        )
                     )
-                )
-            }
+                }
+            )
         }
 
-        // 💾 Данные и кэш
-        SettingsSectionCard(title = "💾 Данные и кэш") {
+        SettingsSectionCard(title = "Данные и кэш") {
             val deleteLabel = when (autoDeleteDays) {
                 7 -> "7 дней"
                 30 -> "30 дней"
@@ -335,10 +366,11 @@ fun AdvancedSettingsScreen(
                         else -> 0
                     }
                     uiPrefs.edit().putInt(KEY_AUTO_DELETE_DAYS, autoDeleteDays).apply()
+                },
+                trailing = {
+                    Text("▸", color = Lilac, fontSize = 18.sp)
                 }
-            ) {
-                Text("▸", color = Lilac, fontSize = 18.sp)
-            }
+            )
 
             SettingRow(
                 title = "Очистить локальный кэш",
@@ -354,50 +386,52 @@ fun AdvancedSettingsScreen(
                             Toast.LENGTH_SHORT
                         ).show()
                     }
+                },
+                trailing = {
+                    Text("Очистить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-            ) {
-                Text("Очистить", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+            )
         }
 
-        // 📱 Аккаунт и устройство
-        SettingsSectionCard(title = "📱 Аккаунт и устройство") {
+        SettingsSectionCard(title = "Аккаунт и устройство") {
             SettingRow(
                 title = "Публичный ID",
-                subtitle = currentPublicId
-            ) {
-                Text("QR", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+                subtitle = currentPublicId,
+                trailing = {
+                    Text("QR", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
 
             SettingRow(
                 title = "Сбросить устройство",
                 subtitle = "Выйти из текущего аккаунта на этом устройстве",
-                onClick = { showResetDeviceDialog = true }
-            ) {
-                Text("Выйти", color = Color(0xFFFFB74D), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+                onClick = { showResetDeviceDialog = true },
+                trailing = {
+                    Text("Выйти", color = Color(0xFFFFB74D), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
 
             SettingRow(
                 title = "Удалить аккаунт",
                 subtitle = "Удалить профиль из Firestore и выйти",
-                onClick = { showDeleteAccountDialog = true }
-            ) {
-                Text("Удалить", color = Color(0xFFFF6B81), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+                onClick = { showDeleteAccountDialog = true },
+                trailing = {
+                    Text("Удалить", color = Color(0xFFFF6B81), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
         }
 
-        // ℹ️ О приложении
-        SettingsSectionCard(title = "ℹ️ О приложении") {
+        SettingsSectionCard(title = "О приложении") {
             SettingRow(
                 title = "Lunveil",
-                subtitle = "Версия 1.0.0 · Анонимный мессенджер"
-            ) {}
+                subtitle = "Версия 1.0.0 · Анонимный мессенджер",
+                trailing = {}
+            )
         }
 
         Spacer(Modifier.height(24.dp))
     }
 
-    // Диалог перегенерации ключа
     if (showRegenKeyDialog) {
         AlertDialog(
             onDismissRequest = { showRegenKeyDialog = false },
@@ -425,7 +459,6 @@ fun AdvancedSettingsScreen(
         )
     }
 
-    // Диалог смены publicId
     if (showChangeIdDialog) {
         AlertDialog(
             onDismissRequest = { showChangeIdDialog = false },
@@ -446,7 +479,7 @@ fun AdvancedSettingsScreen(
                             ).show()
                             val activity = context.findActivity()
                             scope.launch {
-                                delay(600)
+                                delay(600L)
                                 activity?.recreate()
                             }
                         }
@@ -456,50 +489,4 @@ fun AdvancedSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showChangeIdDialog = false }) {
-                    Text("Отмена", color = Color.Gray)
-                }
-            }
-        )
-    }
-
-    // Диалог сброса устройства
-    if (showResetDeviceDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDeviceDialog = false },
-            title = { Text("Сбросить устройство?") },
-            text = { Text("Приложение выйдет из аккаунта. Войти снова можно будет по ключу восстановления или как новый пользователь.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showResetDeviceDialog = false
-                    clearStoredDeviceId(context)
-                    AuthManager.signOut()
-                    context.findActivity()?.recreate()
-                }) {
-                    Text("Выйти", color = Color(0xFFFFB74D))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDeviceDialog = false }) {
-                    Text("Отмена", color = Color.Gray)
-                }
-            }
-        )
-    }
-
-    // Диалог удаления аккаунта
-    if (showDeleteAccountDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAccountDialog = false },
-            title = { Text("Удалить аккаунт?") },
-            text = { Text("Профиль будет удалён из Firestore без возможности восстановления.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteAccountDialog = false
-                    db.collection("users").document(myHardwareId).delete()
-                        .addOnCompleteListener {
-                            clearStoredDeviceId(context)
-                            AuthManager.signOut()
-                            context.findActivity()?.recreate()
-                        }
-                }) {
-                    Text("Удалить", color = Color(0xFF
+                    Text("Отмена", color = Color.G
