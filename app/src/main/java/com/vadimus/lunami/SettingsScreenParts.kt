@@ -85,6 +85,7 @@ fun AdvancedSettingsScreen(
     var biometricTimeout by remember { mutableStateOf(BiometricPrefs.getTimeoutSeconds(context)) }
     var flagSecure by remember { mutableStateOf(BiometricPrefs.isFlagSecure(context)) }
 
+    var showThemeSelection by remember { mutableStateOf(false) }
     var showRegenKeyDialog by remember { mutableStateOf(false) }
     var newKeyToShow by remember { mutableStateOf<String?>(null) }
     var showChangeIdDialog by remember { mutableStateOf(false) }
@@ -106,6 +107,13 @@ fun AdvancedSettingsScreen(
         return
     }
 
+    if (showThemeSelection) {
+        ThemeSelectionScreen(
+            onBack = { showThemeSelection = false }
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -119,6 +127,18 @@ fun AdvancedSettingsScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 14.dp)
         )
+
+        // НОВАЯ СЕКЦИЯ: Оформление
+        SettingsSectionCard(title = "Оформление") {
+            SettingRow(
+                title = "Тема приложения",
+                subtitle = "Текущая: ${ThemeManager.currentTheme.name}",
+                onClick = { showThemeSelection = true },
+                trailing = {
+                    Text("Выбрать", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            )
+        }
 
         SettingsSecuritySection(
             context = context,
