@@ -40,11 +40,20 @@ private fun generatePrettyId(): String {
 fun MainApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val currentUser by AuthManager.currentUserState
+    val currentUser = AuthManager.currentUserState.value
+
+    LaunchedEffect(Unit) {
+        if (AuthManager.currentUser == null) {
+            try {
+                AuthManager.signInAnonymously()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     if (currentUser == null) {
         AuthScreen(
-            onAnonymousLogin = {
+            onDeviceLogin = {
                 scope.launch {
                     try {
                         AuthManager.signInAnonymously()
