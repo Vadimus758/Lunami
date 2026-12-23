@@ -51,7 +51,7 @@ fun ThemeSelectionScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
 
-        ThemePresets.list.forEach { preset ->
+        ThemePresets.all.forEach { preset ->
             val selected = preset.id == current.id
             Row(
                 modifier = Modifier
@@ -64,7 +64,7 @@ fun ThemeSelectionScreen(onBack: () -> Unit) {
                         color = if (selected) preset.accent else MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .clickable { ThemeManager.setTheme(context, preset.id) }
+                    .clickable { ThemeManager.setTheme(context, preset) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -82,7 +82,9 @@ fun ThemeSelectionScreen(onBack: () -> Unit) {
                             .background(preset.accent)
                     )
                 }
+
                 Spacer(Modifier.width(14.dp))
+
                 Column(Modifier.weight(1f)) {
                     Text(
                         preset.name,
@@ -96,6 +98,7 @@ fun ThemeSelectionScreen(onBack: () -> Unit) {
                         fontSize = 11.sp
                     )
                 }
+
                 if (selected) {
                     Text(
                         "✓",
