@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,41 +49,32 @@ private fun clearStoredDeviceId(context: Context) {
     for (name in names) {
         val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
         val editor = prefs.edit()
-        for (key in keys) {
-            editor.remove(key)
-        }
+        for (key in keys) editor.remove(key)
         editor.apply()
     }
 }
 
 @Composable
-fun AdvancedSettingsScreen(
-    myHardwareId: String,
-    myPublicId: String
-) {
+fun AdvancedSettingsScreen(myHardwareId: String, myPublicId: String) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val scope = rememberCoroutineScope()
-
-    val uiPrefs = remember {
-        context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
-    }
+    val uiPrefs = remember { context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE) }
 
     var currentPublicId by remember(myPublicId) { mutableStateOf(myPublicId) }
     var isInvisible by remember { mutableStateOf(false) }
-
     var showStatus by remember { mutableStateOf(uiPrefs.getBoolean(KEY_SHOW_STATUS, true)) }
     var hideLastSeen by remember { mutableStateOf(uiPrefs.getBoolean(KEY_HIDE_LAST_SEEN, false)) }
     var soundEnabled by remember { mutableStateOf(uiPrefs.getBoolean(KEY_SOUND, true)) }
     var vibrationEnabled by remember { mutableStateOf(uiPrefs.getBoolean(KEY_VIBRATION, true)) }
     var quietHours by remember { mutableStateOf(uiPrefs.getBoolean(KEY_QUIET_HOURS, false)) }
     var autoDeleteDays by remember { mutableStateOf(uiPrefs.getInt(KEY_AUTO_DELETE_DAYS, 0)) }
-
     var biometricEnabled by remember { mutableStateOf(BiometricPrefs.isEnabled(context)) }
     var biometricTimeout by remember { mutableStateOf(BiometricPrefs.getTimeoutSeconds(context)) }
     var flagSecure by remember { mutableStateOf(BiometricPrefs.isFlagSecure(context)) }
 
     var showThemeSelection by remember { mutableStateOf(false) }
+    var showNexusPreview by remember { mutableStateOf(false) }
     var showRegenKeyDialog by remember { mutableStateOf(false) }
     var newKeyToShow by remember { mutableStateOf<String?>(null) }
     var showChangeIdDialog by remember { mutableStateOf(false) }
@@ -94,51 +83,31 @@ fun AdvancedSettingsScreen(
 
     LaunchedEffect(myHardwareId) {
         db.collection("users").document(myHardwareId).get()
-            .addOnSuccessListener { doc ->
-                isInvisible = doc.getBoolean("isInvisible") ?: false
-            }
+            .addOnSuccessListener { doc -> isInvisible = doc.getBoolean("isInvisible") ?: false }
     }
 
     if (newKeyToShow != null) {
-        RecoveryKeyDisplayScreen(
-            key = newKeyToShow!!,
-            onDone = { newKeyToShow = null }
-        )
+        RecoveryKeyDisplayScreen(key = newKeyToShow!!, onDone = { newKeyToShow = null })
         return
     }
-
     if (showThemeSelection) {
-        ThemeSelectionScreen(
-            onBack = { showThemeSelection = false }
-        )
+        ThemeSelectionScreen(onBack = { showThemeSelection = false })
+        return
+    }
+    if (showNexusPreview) {
+        NexusPreviewScreen(onBack = { showNexusPreview = false })
         return
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        Text(
-            text = "Настройки",
-            color = Color.White,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 14.dp)
-        )
+        Text("Настройки", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 14.dp))
 
-        // НОВАЯ СЕКЦИЯ: Оформление
-        SettingsSectionCard(title = "Оформление") {
-            SettingRow(
-                title = "Тема приложения",
-                subtitle = "Текущая: ${ThemeManager.currentTheme.name}",
-                onClick = { showThemeSelection = true },
-                trailing = {
-                    Text("Выбрать", color = Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            )
-        }
+        SettingsAppearanceSection(
+            onThemeClick = { showThemeSelection = true },
+            onNexusPreviewClick = { showNexusPreview = true }
+        )
 
         SettingsSecuritySection(
             context = context,
@@ -229,13 +198,8 @@ fun AdvancedSettingsScreen(
         )
 
         SettingsSectionCard(title = "О приложении") {
-            SettingRow(
-                title = "Lunveil",
-                subtitle = "Версия 1.0.0 · Анонимный мессенджер",
-                trailing = {}
-            )
+            SettingRow(title = "Lunveil", subtitle = "Версия 1.0.0 · Анонимный мессенджер", trailing = {})
         }
-
         Spacer(Modifier.height(24.dp))
     }
 
@@ -246,8 +210,7 @@ fun AdvancedSettingsScreen(
             showRegenKeyDialog = false
             val key = RecoveryKey.generateKey()
             val hash = RecoveryKey.hashKey(key)
-            db.collection("users").document(myHardwareId)
-                .set(mapOf("recoveryHash" to hash), SetOptions.merge())
+            db.collection("users").document(myHardwareId).set(mapOf("recoveryHash" to hash), SetOptions.merge())
                 .addOnSuccessListener { newKeyToShow = key }
         },
         showChangeIdDialog = showChangeIdDialog,
@@ -255,16 +218,12 @@ fun AdvancedSettingsScreen(
         onConfirmChangeId = {
             showChangeIdDialog = false
             val newId = genPublicId()
-            db.collection("users").document(myHardwareId)
-                .set(mapOf("publicId" to newId), SetOptions.merge())
+            db.collection("users").document(myHardwareId).set(mapOf("publicId" to newId), SetOptions.merge())
                 .addOnSuccessListener {
                     currentPublicId = newId
                     Toast.makeText(context, "Новый ID: $newId", Toast.LENGTH_LONG).show()
                     val activity = context.findActivity()
-                    scope.launch {
-                        delay(600L)
-                        activity?.recreate()
-                    }
+                    scope.launch { delay(600L); activity?.recreate() }
                 }
         },
         showResetDeviceDialog = showResetDeviceDialog,
@@ -279,12 +238,11 @@ fun AdvancedSettingsScreen(
         onDismissDeleteAccount = { showDeleteAccountDialog = false },
         onConfirmDeleteAccount = {
             showDeleteAccountDialog = false
-            db.collection("users").document(myHardwareId).delete()
-                .addOnCompleteListener {
-                    clearStoredDeviceId(context)
-                    AuthManager.signOut()
-                    context.findActivity()?.recreate()
-                }
+            db.collection("users").document(myHardwareId).delete().addOnCompleteListener {
+                clearStoredDeviceId(context)
+                AuthManager.signOut()
+                context.findActivity()?.recreate()
+            }
         }
     )
 }
