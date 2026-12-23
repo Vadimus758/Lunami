@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -169,18 +170,20 @@ object BiometricAuthHelper {
                     onError(errString.toString())
                 }
             }
+
             val prompt = android.hardware.biometrics.BiometricPrompt.Builder(activity)
                 .setTitle("Lunveil")
                 .setSubtitle("Приложите палец к датчику")
-                .setNegativeButtonText("Отмена")
+                .setNegativeButton(
+                    "Отмена",
+                    executor,
+                    DialogInterface.OnClickListener { _, _ ->
+                        onError("Отменено")
+                    }
+                )
                 .build()
-            prompt.authenticate(
-                android.hardware.biometrics.BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Lunveil")
-                    .setSubtitle("Приложите палец к датчику")
-                    .setNegativeButtonText("Отмена")
-                    .build()
-            )
+
+            prompt.authenticate(callback, executor)
         } catch (e: Exception) {
             onError(e.message ?: "Ошибка биометрии")
         }
@@ -571,4 +574,4 @@ fun CrescentFingerprintMoon(
                     sweepAngle = 165f,
                     useCenter = false,
                     topLeft = Offset(
-      
+                        center.x 
