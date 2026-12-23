@@ -31,14 +31,20 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainApp() {
+    BiometricLockGate {
+        MainAppContent()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainAppContent() {
     val context = LocalContext.current
     val deviceAuth = remember { DeviceAuth(context) }
     var storedId by remember { mutableStateOf<String?>(deviceAuth.getStoredId()) }
     var showRecoveryInput by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    // Фоновый анонимный вход нужен только чтобы правила Firestore (request.auth != null) работали.
-    // Его uid НЕ используется как ключ аккаунта.
     LaunchedEffect(Unit) {
         if (AuthManager.currentUser == null) {
             try {
@@ -359,7 +365,10 @@ fun MainApp() {
                         },
                         onAvatarUpdated = { url -> myAvatarUrl = url }
                     )
-                    "settings" -> SettingsScreen()
+                    "settings" -> AdvancedSettingsScreen(
+                        myHardwareId = myHardwareId,
+                        myPublicId = myPublicId
+                    )
                     "activity" -> Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
