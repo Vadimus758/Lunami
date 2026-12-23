@@ -1,66 +1,40 @@
 package com.vadimus.lunami
 
+import android.annotation.SuppressLint
 import android.content.Context
-import android.media.MediaDrm
-import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import java.security.MessageDigest
-import java.util.UUID
 import kotlin.random.Random
 
 class DeviceAuth(private val context: Context) {
+    private val prefs = context.getSharedPreferences("lunami_prefs", Context.MODE_PRIVATE)
 
-    private val prefs = context.getSharedPreferences("lunveil_prefs", Context.MODE_PRIVATE)
-
-    private val drmUuids = listOf(
-        UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"), // Widevine
-        UUID.fromString("9a04f079-9840-4286-ab92-e65be0885f95"), // PlayReady
-        UUID.fromString("e2719d58-a985-b3c9-781a-b030af78d30e")  // ClearKey
-    )
-
-    fun getHardwareId(): String {
-        val saved = prefs.getString("my_hardware_id", null)
-        if (saved != null) {
-            Log.d("LunveilID", "Using saved ID: $saved")
-            return saved
-        }
-
-        // Пытаемся получить стабильный ID из MediaDrm
-        for (uuid in drmUuids) {
-            try {
-                val mediaDrm = MediaDrm(uuid)
-                val deviceUniqueIdArray = mediaDrm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID)
-                mediaDrm.close()
-                if (deviceUniqueIdArray != null && deviceUniqueIdArray.isNotEmpty()) {
-                    val hash = sha256Hex(deviceUniqueIdArray).substring(0, 16)
-                    prefs.edit().putString("my_hardware_id", hash).apply()
-                    Log.d("LunveilID", "MediaDrm($uuid) ID: $hash")
-                    return hash
-                }
-            } catch (e: Exception) {
-                Log.w("LunveilID", "MediaDrm($uuid) failed: ${e.message}")
+    fun getStoredId(): String? {
+        val names = listOf("lunami_prefs", "device_auth", "app_prefs", "Lunami")
+        val keys = listOf("hardware_id", "device_id", "my_id", "stored_id", "hw_id")
+        for (name in names) {
+            val p = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            for (key in keys) {
+                val v = p.getString(key, null)
+                if (!v.isNullOrBlank()) return v
             }
         }
+        return prefs.getString("hardware_id", null)
+    }
 
-        // Запасной вариант: ANDROID_ID + характеристики сборки
+    fun saveId(id: String) {
+        prefs.edit().putString("hardware_id", id).apply()
+    }
+
+    @SuppressLint("HardwareIds")
+    fun generateHardwareId(): String {
         val androidId = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ANDROID_ID
-        ) ?: UUID.randomUUID().toString()
-        val buildInfo = "${Build.BOARD}|${Build.BRAND}|${Build.DEVICE}|${Build.HARDWARE}|${Build.MANUFACTURER}|${Build.MODEL}|${Build.PRODUCT}"
-        val raw = "$androidId|$buildInfo"
-        val hash = sha256Hex(raw.toByteArray()).substring(0, 16)
-        prefs.edit().putString("my_hardware_id", hash).apply()
-        Log.d("LunveilID", "Fallback ID: $hash")
-        return hash
-    }
-
-    private fun sha256Hex(bytes: ByteArray): String {
-        return MessageDigest.getInstance("SHA-256")
-            .digest(bytes)
-            .joinToString("") { "%02x".format(it) }
-            .uppercase()
+        ) ?: "unknown"
+        val raw = "$androidId-lunami-v1"
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }.take(28)
     }
 
     fun generatePrettyId(): String {
