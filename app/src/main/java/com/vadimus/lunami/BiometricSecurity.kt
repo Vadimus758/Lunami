@@ -8,6 +8,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.CancellationSignal
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -183,7 +184,8 @@ object BiometricAuthHelper {
                 )
                 .build()
 
-            prompt.authenticate(callback, executor)
+            val cancellationSignal = CancellationSignal()
+            prompt.authenticate(cancellationSignal, executor, callback)
         } catch (e: Exception) {
             onError(e.message ?: "Ошибка биометрии")
         }
@@ -268,7 +270,7 @@ fun CrescentBiometricLockScreen(
 
     LaunchedEffect(state) {
         if (state == CrescentFingerprintState.SUCCESS) {
-            delay(450)
+            delay(450L)
             onUnlocked()
         }
     }
@@ -571,7 +573,4 @@ fun CrescentFingerprintMoon(
                 drawArc(
                     color = ridgeColor,
                     startAngle = 105f,
-                    sweepAngle = 165f,
-                    useCenter = false,
-                    topLeft = Offset(
-                        center.x 
+                    sweepAngle = 
