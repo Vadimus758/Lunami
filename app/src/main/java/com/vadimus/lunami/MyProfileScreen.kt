@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
@@ -39,8 +37,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -140,7 +136,6 @@ fun MyProfileScreen(
     ) {
         Spacer(Modifier.height(8.dp))
 
-        // Шапка профиля
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = theme.panel),
@@ -408,71 +403,6 @@ private fun ProfileActionCard(
             Text("›", color = accent, fontSize = 20.sp)
         }
     }
-}
-
-@Composable
-private fun EditProfileDialog(
-    initialName: String,
-    initialNickname: String,
-    initialBio: String,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit
-) {
-    val theme = ThemeManager.currentTheme
-    var name by remember { mutableStateOf(initialName) }
-    var nickname by remember { mutableStateOf(initialNickname) }
-    var bio by remember { mutableStateOf(initialBio) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Редактировать профиль", fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Имя и фамилия") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = theme.accent,
-                        cursorColor = theme.accent
-                    )
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = nickname,
-                    onValueChange = { nickname = it },
-                    label = { Text("Никнейм") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = theme.accent,
-                        cursorColor = theme.accent
-                    )
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = bio,
-                    onValueChange = { bio = it },
-                    label = { Text("О себе") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = theme.accent,
-                        cursorColor = theme.accent
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(name.trim(), nickname.trim(), bio.trim()) }) {
-                Text("Сохранить", color = theme.accentLight)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена", color = Color.Gray)
-            }
-        }
-    )
 }
 
 private fun generateQrBitmap(text: String, size: Int = 512): ImageBitmap {
