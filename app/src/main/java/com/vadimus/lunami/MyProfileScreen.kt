@@ -29,9 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -212,7 +213,7 @@ fun MyProfileScreen(
 
         Spacer(Modifier.height(14.dp))
 
-        ProfileActionCard(
+        MyProfileActionRow(
             icon = Icons.Default.Edit,
             title = "Редактировать профиль",
             subtitle = "Имя, никнейм, о себе",
@@ -222,8 +223,8 @@ fun MyProfileScreen(
             onClick = { showEditDialog = true }
         )
 
-        ProfileActionCard(
-            icon = Icons.Default.QrCode2,
+        MyProfileActionRow(
+            icon = Icons.Default.Share,
             title = "QR-код",
             subtitle = "Поделиться профилем",
             accent = theme.accentLight,
@@ -232,8 +233,8 @@ fun MyProfileScreen(
             onClick = { showQrDialog = true }
         )
 
-        ProfileActionCard(
-            icon = Icons.Default.PhoneAndroid,
+        MyProfileActionRow(
+            icon = Icons.Default.Phone,
             title = "Мой ID",
             subtitle = myPublicId,
             accent = theme.accentLight,
@@ -246,7 +247,7 @@ fun MyProfileScreen(
             }
         )
 
-        ProfileActionCard(
+        MyProfileActionRow(
             icon = Icons.Default.Settings,
             title = "Настройки",
             subtitle = "Тема, приватность, безопасность",
@@ -256,7 +257,7 @@ fun MyProfileScreen(
             onClick = { showSettings = true }
         )
 
-        ProfileActionCard(
+        MyProfileActionRow(
             icon = Icons.Default.Info,
             title = "О приложении",
             subtitle = "Версия 1.0.0",
@@ -271,7 +272,7 @@ fun MyProfileScreen(
 
     if (showEditDialog) {
         EditProfileDialog(
-            initialName = myRealName,
+            initialRealName = myRealName,
             initialNickname = myNickname,
             initialBio = myBio,
             onDismiss = { showEditDialog = false },
@@ -308,7 +309,7 @@ fun MyProfileScreen(
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(14.dp))
-                    val qrBitmap = remember(myPublicId) { generateQrBitmap(myPublicId) }
+                    val qrBitmap = remember(myPublicId) { buildProfileQrBitmap(myPublicId) }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(18.dp))
@@ -356,8 +357,8 @@ fun MyProfileScreen(
 }
 
 @Composable
-private fun ProfileActionCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun MyProfileActionRow(
+    icon: ImageVector,
     title: String,
     subtitle: String,
     accent: Color,
@@ -405,7 +406,7 @@ private fun ProfileActionCard(
     }
 }
 
-private fun generateQrBitmap(text: String, size: Int = 512): ImageBitmap {
+private fun buildProfileQrBitmap(text: String, size: Int = 512): ImageBitmap {
     val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
     val pixels = IntArray(size * size)
     for (y in 0 until size) {
