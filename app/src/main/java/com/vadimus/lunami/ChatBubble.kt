@@ -1,6 +1,5 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,56 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-
-@Composable
-private fun CrescentGlyph(
-    color: Color,
-    size: Dp = 12.dp,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outer = Path().apply {
-            addOval(Rect(center = Offset(w * 0.50f, h * 0.50f), radius = w * 0.44f))
-        }
-        val inner = Path().apply {
-            addOval(Rect(center = Offset(w * 0.66f, h * 0.40f), radius = w * 0.38f))
-        }
-        val crescent = Path.combine(PathOperation.Difference, outer, inner)
-        drawPath(crescent, color = color)
-    }
-}
-
-@Composable
-private fun MessageCrescentStatus(
-    isRead: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val sentColor = Color(0xFF9E95B8)
-    val readColor = ThemeManager.currentTheme.accentLight
-
-    if (isRead) {
-        Row(modifier = modifier) {
-            CrescentGlyph(color = readColor, size = 12.dp)
-            Spacer(Modifier.width(1.dp))
-            CrescentGlyph(color = readColor, size = 12.dp)
-        }
-    } else {
-        CrescentGlyph(color = sentColor, size = 12.dp, modifier = modifier)
-    }
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
