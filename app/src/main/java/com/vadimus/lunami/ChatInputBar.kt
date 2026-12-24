@@ -2,6 +2,7 @@ package com.vadimus.lunami
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,26 +10,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(22.dp)) {
+    Canvas(modifier = modifier.size(20.dp)) {
         val w = size.width
         val h = size.height
         val path = Path().apply {
@@ -54,7 +54,7 @@ private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
         drawPath(
             path = path,
             color = color,
-            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }
@@ -70,120 +70,132 @@ fun ChatInputBar(
     onSend: () -> Unit
 ) {
     val theme = ThemeManager.currentTheme
+    val canSend = inputText.isNotBlank() && !isUploading
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(theme.panel.copy(alpha = 0.94f))
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        if (replyTo != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(theme.panel.copy(alpha = 0.96f))
+                .border(1.dp, theme.accent.copy(alpha = 0.28f), RoundedCornerShape(26.dp))
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+        ) {
+            if (replyTo != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(theme.raised)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(theme.accent)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = replyTo.senderName.ifBlank { replyTo.senderNickname },
+                            color = theme.accentLight,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = replyTo.text.ifBlank { replyTo.fileName.ifBlank { "Вложение" } },
+                            color = Color(0xFF9E95B8),
+                            fontSize = 12.sp,
+                            maxLines = 1
+                        )
+                    }
+                    IconButton(
+                        onClick = onCancelReply,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Отмена",
+                            tint = Color(0xFF9E95B8),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(theme.raised)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .width(3.dp)
-                        .height(28.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(theme.accent)
-                )
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = replyTo.senderName.ifBlank { replyTo.senderNickname },
-                        color = theme.accentLight,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = replyTo.text.ifBlank { replyTo.fileName.ifBlank { "Вложение" } },
-                        color = Color(0xFF9E95B8),
-                        fontSize = 12.sp,
-                        maxLines = 1
-                    )
-                }
-                IconButton(
-                    onClick = onCancelReply,
-                    modifier = Modifier.size(28.dp)
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(theme.raised.copy(alpha = 0.7f))
+                        .clickable(enabled = !isUploading) { onAttachClick() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Отмена",
-                        tint = Color(0xFF9E95B8),
-                        modifier = Modifier.size(16.dp)
-                    )
+                    PaperclipGlyph(color = theme.accentLight)
                 }
-            }
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.raised)
-                    .clickable(enabled = !isUploading) { onAttachClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                PaperclipGlyph(color = theme.accentLight)
-            }
+                Spacer(Modifier.width(6.dp))
 
-            Spacer(Modifier.width(8.dp))
-
-            OutlinedTextField(
-                value = inputText,
-                onValueChange = onValueChange,
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text("Сообщение...", color = Color(0xFF9E95B8), fontSize = 14.sp)
-                },
-                textStyle = TextStyle(color = Color(0xFFF5F1FF), fontSize = 14.sp),
-                maxLines = 4,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = theme.accent,
-                    unfocusedBorderColor = theme.raised,
-                    focusedContainerColor = theme.panel,
-                    unfocusedContainerColor = theme.panel,
-                    cursorColor = theme.accent
+                BasicTextField(
+                    value = inputText,
+                    onValueChange = onValueChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp),
+                    textStyle = TextStyle(
+                        color = Color(0xFFF5F1FF),
+                        fontSize = 15.sp
+                    ),
+                    maxLines = 4,
+                    cursorBrush = SolidColor(theme.accent),
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(theme.raised.copy(alpha = 0.45f))
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (inputText.isEmpty()) {
+                                Text(
+                                    text = "Сообщение...",
+                                    color = Color(0xFF9E95B8),
+                                    fontSize = 15.sp
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
                 )
-            )
 
-            Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
 
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (inputText.isNotBlank() && !isUploading) theme.accent
-                        else theme.raised
-                    )
-                    .clickable(enabled = inputText.isNotBlank() && !isUploading) { onSend() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (isUploading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (canSend) theme.accent else theme.raised.copy(alpha = 0.7f))
+                        .clickable(enabled = canSend) { onSend() },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.Send,
                         contentDescription = "Отправить",
-                        tint = if (inputText.isNotBlank()) Color.White else Color(0xFF9E95B8),
-                        modifier = Modifier.size(22.dp)
+                        tint = if (canSend) Color.White else Color(0xFF9E95B8),
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
