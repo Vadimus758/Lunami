@@ -1,9 +1,8 @@
 package com.vadimus.lunami
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,10 +26,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+@Composable
+private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(w * 0.35f, h * 0.65f)
+            lineTo(w * 0.68f, h * 0.32f)
+            quadraticBezierTo(w * 0.82f, h * 0.18f, w * 0.92f, h * 0.30f)
+            quadraticBezierTo(w * 1.00f, h * 0.42f, w * 0.84f, h * 0.58f)
+            lineTo(w * 0.46f, h * 0.92f)
+            quadraticBezierTo(w * 0.30f, h * 1.04f, w * 0.16f, h * 0.88f)
+            quadraticBezierTo(w * 0.04f, h * 0.72f, w * 0.20f, h * 0.56f)
+            lineTo(w * 0.58f, h * 0.20f)
+        }
+        drawPath(
+            path = path,
+            color = color,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        )
+    }
+}
 
 @Composable
 fun ChatInputBar(
@@ -49,7 +74,7 @@ fun ChatInputBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(theme.let { it.panel.copy(alpha = 0.92f) })
+            .background(theme.panel.copy(alpha = 0.94f))
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         if (replyTo != null) {
@@ -88,7 +113,12 @@ fun ChatInputBar(
                     onClick = onCancelReply,
                     modifier = Modifier.size(28.dp)
                 ) {
-                    Icon(Icons.Default.Close, "Отмена", tint = Color(0xFF9E95B8), modifier = Modifier.size(16.dp))
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Отмена",
+                        tint = Color(0xFF9E95B8),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
@@ -105,11 +135,7 @@ fun ChatInputBar(
                     .clickable(enabled = !isUploading) { onAttachClick() },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.AttachFile,
-                    contentDescription = "Вложение",
-                    tint = theme.accentLight
-                )
+                PaperclipGlyph(color = theme.accentLight)
             }
 
             Spacer(Modifier.width(8.dp))
@@ -121,7 +147,7 @@ fun ChatInputBar(
                 placeholder = {
                     Text("Сообщение...", color = Color(0xFF9E95B8), fontSize = 14.sp)
                 },
-                textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFF5F1FF), fontSize = 14.sp),
+                textStyle = TextStyle(color = Color(0xFFF5F1FF), fontSize = 14.sp),
                 maxLines = 4,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
