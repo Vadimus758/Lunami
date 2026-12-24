@@ -3,6 +3,7 @@ package com.vadimus.lunami
 import android.Manifest
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -55,6 +56,9 @@ private fun MainAppContent() {
     }
 
     if (storedId == null) {
+        BackHandler(enabled = showRecoveryInput) {
+            showRecoveryInput = false
+        }
         if (showRecoveryInput) {
             RecoveryKeyInputScreen(
                 onBack = { showRecoveryInput = false },
@@ -96,6 +100,18 @@ private fun MainAppContent() {
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = true) {
+        when {
+            showRecoveryKey -> showRecoveryKey = false
+            showCreateSheet -> showCreateSheet = false
+            activeChatId != null -> activeChatId = null
+            viewUserProfileId != null -> viewUserProfileId = null
+            currentTab == "settings" -> currentTab = "chats"
+            currentTab != "chats" -> currentTab = "chats"
+            else -> Unit
+        }
+    }
 
     fun ensureRecoveryKey() {
         val ref = db.collection("users").document(myHardwareId)
@@ -367,7 +383,8 @@ private fun MainAppContent() {
                     )
                     "settings" -> AdvancedSettingsScreen(
                         myHardwareId = myHardwareId,
-                        myPublicId = myPublicId
+                        myPublicId = myPublicId,
+                        onBack = { currentTab = "chats" }
                     )
                     "activity" -> Box(
                         modifier = Modifier.fillMaxSize(),
