@@ -1,5 +1,6 @@
 package com.vadimus.lunami
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +41,10 @@ fun UserProfileScreen(
     var lastSeen by remember { mutableStateOf(0L) }
     var tick by remember { mutableStateOf(0) }
 
+    BackHandler {
+        onBack()
+    }
+
     DisposableEffect(targetUserId) {
         val reg = db.collection("users").document(targetUserId)
             .addSnapshotListener { doc: DocumentSnapshot?, error: Exception? ->
@@ -69,12 +74,16 @@ fun UserProfileScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White) }
-
+        IconButton(onClick = onBack) {
+            Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
+        }
         Spacer(modifier = Modifier.height(16.dp))
-
         Box(
-            modifier = Modifier.align(Alignment.CenterHorizontally).size(120.dp).clip(CircleShape).background(Raised),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(Raised),
             contentAlignment = Alignment.Center
         ) {
             if (avatarUrl.isNotBlank()) {
@@ -88,30 +97,54 @@ fun UserProfileScreen(
                 Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(70.dp))
             }
         }
-
         Spacer(modifier = Modifier.height(16.dp))
-
-        Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text(nickname, color = VioletColor, fontSize = 16.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text(statusText, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text("ID: $publicId", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-
+        Text(
+            name,
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+        Text(
+            nickname,
+            color = VioletColor,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+        Text(
+            statusText,
+            color = Color.Gray,
+            fontSize = 14.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+        Text(
+            "ID: $publicId",
+            color = Color.Gray,
+            fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
         Spacer(modifier = Modifier.height(24.dp))
-
         if (bio.isNotBlank()) {
             Text("О себе:", color = Color.Gray, fontSize = 12.sp)
-            Text(bio, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp, bottom = 24.dp))
+            Text(
+                bio,
+                color = Color.White,
+                fontSize = 16.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+            )
         }
-
         Spacer(modifier = Modifier.weight(1f))
-
         Button(
             onClick = {
-                val chatRoomId = if (myHardwareId < targetUserId) "${myHardwareId}_$targetUserId" else "${targetUserId}_$myHardwareId"
+                val chatRoomId = if (myHardwareId < targetUserId) {
+                    "${myHardwareId}_$targetUserId"
+                } else {
+                    "${targetUserId}_$myHardwareId"
+                }
                 val chatRef = db.collection("chats").document(chatRoomId)
                 chatRef.get().addOnSuccessListener { chatDoc: DocumentSnapshot ->
-                    val initialUnread = hashMapOf<String, Long>(myHardwareId to 0L, targetUserId to 0L)
-                    val chatData = hashMapOf<String, Any>(
+                    val initialUnread = hashMapOf(myHardwareId to 0L, targetUserId to 0L)
+                    val chatData = hashMapOf(
                         "participants" to listOf(myHardwareId, targetUserId),
                         "unreadCounts" to initialUnread
                     )
@@ -127,6 +160,8 @@ fun UserProfileScreen(
             },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = VioletColor)
-        ) { Text("Написать сообщение", color = Color.White, fontSize = 16.sp) }
+        ) {
+            Text("Написать сообщение", color = Color.White, fontSize = 16.sp)
+        }
     }
 }
