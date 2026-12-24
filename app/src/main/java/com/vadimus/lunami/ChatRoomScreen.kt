@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -51,6 +52,10 @@ fun ChatRoomScreen(
     val scope = rememberCoroutineScope()
     val foregroundState = rememberUpdatedState(isAppForeground)
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
+    BackHandler {
+        onBack()
+    }
 
     val myDisplayName = myRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: myNickname
     val other = rememberOtherUserState(db, chatRoomId, myHardwareId, chatName)
