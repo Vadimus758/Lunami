@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -89,6 +90,10 @@ fun MyProfileScreen(
     var showSettings by remember { mutableStateOf(false) }
     var isUploadingAvatar by remember { mutableStateOf(false) }
 
+    BackHandler(enabled = showSettings) {
+        showSettings = false
+    }
+
     val pickAvatarLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -113,18 +118,9 @@ fun MyProfileScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             AdvancedSettingsScreen(
                 myHardwareId = myHardwareId,
-                myPublicId = myPublicId
+                myPublicId = myPublicId,
+                onBack = { showSettings = false }
             )
-            IconButton(
-                onClick = { showSettings = false },
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Назад",
-                    tint = Color.White
-                )
-            }
         }
         return
     }
