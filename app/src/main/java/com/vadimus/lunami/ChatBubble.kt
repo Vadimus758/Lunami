@@ -1,5 +1,6 @@
 package com.vadimus.lunami
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -30,12 +31,56 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+
+@Composable
+private fun CrescentGlyph(
+    color: Color,
+    size: Dp = 12.dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val outer = Path().apply {
+            addOval(Rect(center = Offset(w * 0.50f, h * 0.50f), radius = w * 0.44f))
+        }
+        val inner = Path().apply {
+            addOval(Rect(center = Offset(w * 0.66f, h * 0.40f), radius = w * 0.38f))
+        }
+        val crescent = Path.combine(PathOperation.Difference, outer, inner)
+        drawPath(crescent, color = color)
+    }
+}
+
+@Composable
+private fun MessageCrescentStatus(
+    isRead: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val sentColor = Color(0xFF9E95B8)
+    val readColor = ThemeManager.currentTheme.accentLight
+
+    if (isRead) {
+        Row(modifier = modifier) {
+            CrescentGlyph(color = readColor, size = 12.dp)
+            Spacer(Modifier.width(1.dp))
+            CrescentGlyph(color = readColor, size = 12.dp)
+        }
+    } else {
+        CrescentGlyph(color = sentColor, size = 12.dp, modifier = modifier)
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -141,7 +186,7 @@ fun ChatBubble(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = message.text,
-                                color = theme.let { androidx.compose.material3.MaterialTheme.colorScheme.onSurface },
+                                color = Color(0xFFF5F1FF),
                                 fontSize = 14.sp
                             )
                         }
@@ -153,10 +198,10 @@ fun ChatBubble(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Description,
+                                imageVector = Icons.Default.List,
                                 contentDescription = "Файл",
                                 tint = theme.accentLight,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -169,7 +214,7 @@ fun ChatBubble(
                                 )
                                 if (message.fileSize > 0L) {
                                     Text(
-                                        text = formatFileSize(message.fileSize),
+                                        text = formatAttachmentSize(message.fileSize),
                                         color = Color(0xFF9E95B8),
                                         fontSize = 11.sp
                                     )
@@ -267,7 +312,7 @@ fun ChatBubble(
     }
 }
 
-private fun formatFileSize(bytes: Long): String {
+private fun formatAttachmentSize(bytes: Long): String {
     return when {
         bytes >= 1024L * 1024L -> String.format("%.1f МБ", bytes / (1024.0 * 1024.0))
         bytes >= 1024L -> String.format("%.1f КБ", bytes / 1024.0)
