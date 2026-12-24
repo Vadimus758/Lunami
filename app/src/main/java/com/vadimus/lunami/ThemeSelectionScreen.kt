@@ -1,5 +1,6 @@
 package com.vadimus.lunami
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,10 @@ import androidx.compose.ui.unit.sp
 fun ThemeSelectionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val current = ThemeManager.currentTheme
+
+    BackHandler {
+        onBack()
+    }
 
     Column(
         modifier = Modifier
