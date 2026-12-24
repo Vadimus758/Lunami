@@ -1,7 +1,6 @@
 package com.vadimus.lunami
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,13 +29,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,46 @@ private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
             path = path,
             color = color,
             style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+        )
+    }
+}
+
+@Composable
+private fun SendMoonPlaneGlyph(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+
+        // Полумесяц слева
+        val outer = Path().apply {
+            addOval(Rect(center = Offset(w * 0.40f, h * 0.52f), radius = w * 0.34f))
+        }
+        val inner = Path().apply {
+            addOval(Rect(center = Offset(w * 0.50f, h * 0.44f), radius = w * 0.30f))
+        }
+        val crescent = Path.combine(PathOperation.Difference, outer, inner)
+        drawPath(path = crescent, color = color)
+
+        // Бумажный самолётик справа вверху
+        val plane = Path().apply {
+            moveTo(w * 0.50f, h * 0.40f)
+            lineTo(w * 0.92f, h * 0.20f)
+            lineTo(w * 0.74f, h * 0.60f)
+            lineTo(w * 0.64f, h * 0.46f)
+            lineTo(w * 0.72f, h * 0.36f)
+            lineTo(w * 0.58f, h * 0.44f)
+            close()
+        }
+        drawPath(
+            path = plane,
+            brush = Brush.linearGradient(
+                colors = listOf(Color.White, color),
+                start = Offset(w * 0.50f, h * 0.60f),
+                end = Offset(w * 0.92f, h * 0.20f)
+            )
         )
     }
 }
@@ -193,9 +234,9 @@ fun ChatInputBar(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF090713))
+                        .background(theme.raised.copy(alpha = 0.75f))
                         .border(
-                            width = 1.2.dp,
+                            width = 1.dp,
                             color = if (canSend) theme.accent else theme.raised,
                             shape = CircleShape
                         )
@@ -209,14 +250,9 @@ fun ChatInputBar(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Image(
-                            painter = painterResource(R.drawable.logo_moon),
-                            contentDescription = "Отправить",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .alpha(if (canSend) 1f else 0.45f)
+                        SendMoonPlaneGlyph(
+                            color = if (canSend) theme.accentLight else Color(0xFF7A7194),
+                            modifier = Modifier.alpha(if (canSend) 1f else 0.65f)
                         )
                     }
                 }
