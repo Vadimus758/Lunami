@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,21 +41,18 @@ import coil.compose.AsyncImage
 
 @Composable
 private fun SendIcon(active: Boolean, modifier: Modifier = Modifier) {
-    // В тёмной теме — белая иконка, в светлой — чёрная
-    val tint = if (ThemeManager.currentTheme.isDark) Color.White else Color.Black
     Icon(
         imageVector = Icons.AutoMirrored.Filled.Send,
         contentDescription = "Отправить",
-        tint = tint.copy(alpha = if (active) 1f else 0.4f),
+        tint = Color.White.copy(alpha = if (active) 1f else 0.4f),
         modifier = modifier.size(22.dp)
     )
 }
 
 @Composable
 private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
-    // Оставляем без изменений (скрепка)
     Icon(
-        imageVector = Icons.Default.List, // или ваш PaperclipGlyph, если он не Canvas
+        imageVector = Icons.Default.List,
         contentDescription = "Прикрепить",
         tint = color,
         modifier = modifier.size(20.dp)
