@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,6 +30,33 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import kotlinx.coroutines.launch
 
+private fun queryAttachmentMeta(context: Context, uri: Uri): Pair<String, Long> {
+    var name = "Файл"
+    var size = 0L
+    try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIdx >= 0) {
+                    name = cursor.getString(nameIdx) ?: name
+                }
+                val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                    size = cursor.getLong(sizeIdx)
+                }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return name to size
+}
+
 @Composable
 fun ChatRoomScreen(
     myHardwareId: String,
@@ -49,6 +77,7 @@ fun ChatRoomScreen(
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
     var editMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
+    var pendingAttachment by remember { mutableStateOf<PendingAttachment?>(null) }
     val scope = rememberCoroutineScope()
     val foregroundState = rememberUpdatedState(isAppForeground)
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -60,30 +89,62 @@ fun ChatRoomScreen(
     val myDisplayName = myRealName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: myNickname
     val other = rememberOtherUserState(db, chatRoomId, myHardwareId, chatName)
 
-    val uploadAndSend: (Uri, String) -> Unit = { uri, type ->
-        if (!isUploading) {
-            isUploading = true
-            scope.launch {
-                try {
-                    val uploaded = uploadToCloudinary(context, uri)
-                    sendAttachmentMessage(
-                        db, chatRoomId, myHardwareId, myNickname, myDisplayName,
-                        type, uploaded.url, uploaded.name, uploaded.size
-                    )
-                } catch (e: Exception) {
-                    Toast.makeText(context, "Ошибка загрузки: ${e.message}", Toast.LENGTH_LONG).show()
-                } finally {
-                    isUploading = false
-                }
+    fun sendPendingAttachment() {
+        val attach = pendingAttachment ?: return
+        if (isUploading) return
+        val caption = inputText.trim()
+        val rt = replyTo
+        isUploading = true
+        scope.launch {
+            try {
+                val uploaded = uploadToCloudinary(context, attach.uri)
+                sendAttachmentMessage(
+                    db = db,
+                    chatRoomId = chatRoomId,
+                    myHardwareId = myHardwareId,
+                    myNickname = myNickname,
+                    myDisplayName = myDisplayName,
+                    type = attach.type,
+                    fileUrl = uploaded.url,
+                    fileName = attach.name.ifBlank { uploaded.name },
+                    fileSize = if (attach.size > 0L) attach.size else uploaded.size,
+                    text = caption,
+                    replyToText = rt?.text ?: "",
+                    replyToSender = rt?.let { it.senderName.ifBlank { it.senderNickname } } ?: ""
+                )
+                pendingAttachment = null
+                inputText = ""
+                replyTo = null
+            } catch (e: Exception) {
+                Toast.makeText(context, "Ошибка загрузки: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                isUploading = false
             }
         }
     }
 
     val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) uploadAndSend(uri, "image")
+        if (uri != null) {
+            val meta = queryAttachmentMeta(context, uri)
+            pendingAttachment = PendingAttachment(
+                uri = uri,
+                type = "image",
+                name = meta.first,
+                size = meta.second
+            )
+        }
     }
+
     val pickFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) uploadAndSend(uri, "file")
+        if (uri != null) {
+            val meta = queryAttachmentMeta(context, uri)
+            pendingAttachment = PendingAttachment(
+                uri = uri,
+                type = "file",
+                name = meta.first,
+                size = meta.second
+            )
+        }
     }
 
     val lastTimestamp = messages.lastOrNull()?.timestamp ?: 0L
@@ -146,8 +207,14 @@ fun ChatRoomScreen(
     if (showAttachSheet) {
         AttachmentBottomSheet(
             onDismiss = { showAttachSheet = false },
-            onPhoto = { showAttachSheet = false; pickImageLauncher.launch("image/*") },
-            onFile = { showAttachSheet = false; pickFileLauncher.launch("*/*") }
+            onPhoto = {
+                showAttachSheet = false
+                pickImageLauncher.launch("image/*")
+            },
+            onFile = {
+                showAttachSheet = false
+                pickFileLauncher.launch("*/*")
+            }
         )
     }
 
@@ -258,11 +325,20 @@ fun ChatRoomScreen(
             isUploading = isUploading,
             replyTo = replyTo,
             onCancelReply = { replyTo = null },
+            pendingAttachment = pendingAttachment,
+            onCancelAttachment = { pendingAttachment = null },
             onSend = {
-                if (inputText.isNotBlank() && !isUploading) {
+                if (pendingAttachment != null) {
+                    sendPendingAttachment()
+                } else if (inputText.isNotBlank() && !isUploading) {
                     val rt = replyTo
                     sendTextMessage(
-                        db, chatRoomId, myHardwareId, myNickname, myDisplayName, inputText,
+                        db = db,
+                        chatRoomId = chatRoomId,
+                        myHardwareId = myHardwareId,
+                        myNickname = myNickname,
+                        myDisplayName = myDisplayName,
+                        text = inputText,
                         replyToText = rt?.text ?: "",
                         replyToSender = rt?.let { it.senderName.ifBlank { it.senderNickname } } ?: ""
                     )
