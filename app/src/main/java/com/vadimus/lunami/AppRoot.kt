@@ -283,3 +283,120 @@ private fun MainAppContent() {
         )
         return
     }
+
+    if (viewUserProfileId != null) {
+        UserProfileScreen(
+            targetUserId = viewUserProfileId!!,
+            myHardwareId = myHardwareId,
+            onBack = { viewUserProfileId = null },
+            onStartChat = { id, name ->
+                viewUserProfileId = null
+                activeChatId = id
+                activeChatName = name
+            }
+        )
+        return
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                modifier = Modifier.width(300.dp),
+                drawerContainerColor = Panel
+            ) {
+                AppDrawerContent(
+                    myPublicId = myPublicId,
+                    myNickname = myNickname,
+                    myRealName = myRealName,
+                    myAvatarUrl = myAvatarUrl,
+                    currentTab = currentTab,
+                    totalUnread = totalUnread,
+                    onItemClick = { tab ->
+                        currentTab = tab
+                        scope.launch { drawerState.close() }
+                    },
+                    onInvite = {
+                        val shareText = "Присоединяйся в Lunveil! Мой ID: $myPublicId"
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(
+                            Intent.createChooser(intent, "Пригласить друга")
+                        )
+                    }
+                )
+            }
+        }
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Lunveil", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Default.Menu, "Меню", tint = Color.White)
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { currentTab = "search" }) {
+                            Icon(Icons.Default.Search, "Поиск", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
+                )
+            },
+            bottomBar = {
+                BottomNavBar(
+                    currentTab = currentTab,
+                    onTabClick = { currentTab = it },
+                    onCreateClick = { showCreateSheet = true }
+                )
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            Box(modifier = Modifier.padding(padding)) {
+                when (currentTab) {
+                    "chats" -> ChatListScreen(
+                        myHardwareId = myHardwareId,
+                        onChatClick = { id, name ->
+                            activeChatId = id
+                            activeChatName = name
+                        }
+                    )
+                    "search" -> SearchScreen(
+                        onUserClick = { id -> viewUserProfileId = id }
+                    )
+                    "profile" -> MyProfileScreen(
+                        myHardwareId = myHardwareId,
+                        myPublicId = myPublicId,
+                        myNickname = myNickname,
+                        myRealName = myRealName,
+                        myBio = myBio,
+                        myAvatarUrl = myAvatarUrl,
+                        onSave = { n, r, b ->
+                            myNickname = n
+                            myRealName = r
+                            myBio = b
+                        },
+                        onAvatarUpdated = { url -> myAvatarUrl = url }
+                    )
+                    "settings" -> AdvancedSettingsScreen(
+                        myHardwareId = myHardwareId,
+                        myPublicId = myPublicId,
+                        onBack = { currentTab = "chats" }
+                    )
+                    "activity" -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Нет новых уведомлений", color = Color.Gray)
+                    }
+                }
+            }
+        }
+    }
+}
