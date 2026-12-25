@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -41,7 +40,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,101 +72,67 @@ private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NeonMoonPlaneIcon(
+private fun SendMoonPlaneIcon(
     active: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val glow = if (active) 1f else 0.55f
+    val theme = ThemeManager.currentTheme
+    val accent = theme.accent
+    val light = theme.accentLight
 
-    Canvas(modifier = modifier.fillMaxSize()) {
+    Canvas(modifier = modifier.fillMaxSize().padding(4.dp)) {
         val w = size.width
         val h = size.height
-        val center = Offset(w * 0.46f, h * 0.52f)
+        val center = Offset(w * 0.50f, h * 0.50f)
 
-        // Мягкое неоновое свечение
+        // Мягкое свечение по центру круга
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0xFF8945FF).copy(alpha = 0.42f * glow),
-                    Color(0xFF4C1D95).copy(alpha = 0.18f * glow),
+                    accent.copy(alpha = if (active) 0.40f else 0.25f),
                     Color.Transparent
                 ),
                 center = center,
-                radius = w * 0.58f
+                radius = w * 0.55f
             ),
-            radius = w * 0.58f,
+            radius = w * 0.55f,
             center = center
         )
 
-        // Орбита
-        val orbitTopLeft = Offset(w * 0.02f, h * 0.44f)
-        val orbitSize = Size(w * 0.92f, h * 0.30f)
-        rotate(degrees = -22f, pivot = center) {
-            drawOval(
-                color = Color(0xFFB985FF).copy(alpha = 0.28f * glow),
-                topLeft = orbitTopLeft,
-                size = orbitSize,
-                style = Stroke(width = 3.5.dp.toPx())
-            )
-            drawOval(
-                color = Color(0xFFE9D5FF).copy(alpha = 0.8f * glow),
-                topLeft = orbitTopLeft,
-                size = orbitSize,
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-        }
-
         // Полумесяц
         val outer = Path().apply {
-            addOval(Rect(center = Offset(w * 0.40f, h * 0.52f), radius = w * 0.32f))
+            addOval(Rect(center = Offset(w * 0.39f, h * 0.54f), radius = w * 0.27f))
         }
         val inner = Path().apply {
-            addOval(Rect(center = Offset(w * 0.55f, h * 0.44f), radius = w * 0.25f))
+            addOval(Rect(center = Offset(w * 0.48f, h * 0.47f), radius = w * 0.22f))
         }
         val crescent = Path.combine(PathOperation.Difference, outer, inner)
 
         drawPath(
             path = crescent,
-            color = Color(0xFF8945FF).copy(alpha = 0.48f * glow)
-        )
-        drawPath(
-            path = crescent,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFF6C2BD9),
-                    Color(0xFF9D4EDD),
-                    Color(0xFFE9D5FF),
+                    accent,
+                    light,
                     Color.White
                 ),
-                start = Offset(w * 0.12f, h * 0.82f),
-                end = Offset(w * 0.62f, h * 0.22f)
+                start = Offset(w * 0.14f, h * 0.78f),
+                end = Offset(w * 0.52f, h * 0.28f)
             )
         )
+
         drawPath(
             path = crescent,
-            color = Color(0xFFF3E8FF).copy(alpha = 0.85f),
-            style = Stroke(width = 1.1.dp.toPx(), join = StrokeJoin.Round)
+            color = Color.White.copy(alpha = 0.55f),
+            style = Stroke(width = 0.7.dp.toPx())
         )
 
-        // Передняя часть орбиты
-        rotate(degrees = -22f, pivot = center) {
-            drawArc(
-                color = Color(0xFFF3E8FF).copy(alpha = 0.85f * glow),
-                startAngle = 15f,
-                sweepAngle = 135f,
-                useCenter = false,
-                topLeft = orbitTopLeft,
-                size = orbitSize,
-                style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
-            )
-        }
-
         // Бумажный самолётик
-        val nose = Offset(w * 0.96f, h * 0.14f)
-        val leftTip = Offset(w * 0.44f, h * 0.42f)
-        val notch = Offset(w * 0.66f, h * 0.54f)
-        val keelBottom = Offset(w * 0.56f, h * 0.86f)
-        val rightTail = Offset(w * 0.82f, h * 0.62f)
+        val nose = Offset(w * 0.86f, h * 0.22f)
+        val leftTip = Offset(w * 0.48f, h * 0.43f)
+        val notch = Offset(w * 0.65f, h * 0.51f)
+        val bottomKeel = Offset(w * 0.59f, h * 0.69f)
+        val rightTail = Offset(w * 0.77f, h * 0.57f)
 
         val leftWing = Path().apply {
             moveTo(nose.x, nose.y)
@@ -179,7 +143,11 @@ private fun NeonMoonPlaneIcon(
         drawPath(
             path = leftWing,
             brush = Brush.linearGradient(
-                colors = listOf(Color.White, Color(0xFFE9D5FF), Color(0xFF9D4EDD)),
+                colors = listOf(
+                    Color.White,
+                    light,
+                    accent
+                ),
                 start = nose,
                 end = leftTip
             )
@@ -194,7 +162,11 @@ private fun NeonMoonPlaneIcon(
         drawPath(
             path = rightWing,
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFD8B4FE), Color(0xFF8945FF), Color(0xFF4C1D95)),
+                colors = listOf(
+                    light,
+                    accent,
+                    accent.copy(alpha = 0.8f)
+                ),
                 start = nose,
                 end = rightTail
             )
@@ -202,45 +174,38 @@ private fun NeonMoonPlaneIcon(
 
         val keel = Path().apply {
             moveTo(leftTip.x, leftTip.y)
-            lineTo(keelBottom.x, keelBottom.y)
+            lineTo(bottomKeel.x, bottomKeel.y)
             lineTo(notch.x, notch.y)
             close()
         }
         drawPath(
             path = keel,
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFF7C3AED), Color(0xFF3B0764)),
+                colors = listOf(
+                    accent.copy(alpha = 0.9f),
+                    accent.copy(alpha = 0.55f)
+                ),
                 start = notch,
-                end = keelBottom
+                end = bottomKeel
             )
         )
 
         val outline = Path().apply {
             moveTo(nose.x, nose.y)
             lineTo(leftTip.x, leftTip.y)
-            lineTo(keelBottom.x, keelBottom.y)
+            lineTo(bottomKeel.x, bottomKeel.y)
             lineTo(notch.x, notch.y)
             lineTo(rightTail.x, rightTail.y)
             close()
         }
         drawPath(
             path = outline,
-            color = Color(0xFFF3E8FF).copy(alpha = 0.85f),
-            style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round)
-        )
-        drawLine(
-            color = Color(0xFF4C1D95).copy(alpha = 0.75f),
-            start = nose,
-            end = notch,
-            strokeWidth = 1.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = Color(0xFFE9D5FF).copy(alpha = 0.65f),
-            start = notch,
-            end = keelBottom,
-            strokeWidth = 0.9.dp.toPx(),
-            cap = StrokeCap.Round
+            color = Color.White.copy(alpha = 0.75f),
+            style = Stroke(
+                width = 0.8.dp.toPx(),
+                join = StrokeJoin.Round,
+                cap = StrokeCap.Round
+            )
         )
     }
 }
@@ -442,20 +407,19 @@ fun ChatInputBar(
 
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                colors = if (canSend) {
-                                    listOf(Color(0xFF2A1750), Color(0xFF0B0618))
-                                } else {
-                                    listOf(Color(0xFF1A152B), Color(0xFF0E0B18))
-                                }
+                                colors = listOf(
+                                    theme.accent.copy(alpha = 0.35f),
+                                    Color(0xFF0B0618)
+                                )
                             )
                         )
                         .border(
-                            width = if (canSend) 1.4.dp else 1.dp,
-                            color = if (canSend) Color(0xFFB985FF) else theme.raised,
+                            width = 1.2.dp,
+                            color = theme.accentLight.copy(alpha = if (canSend) 0.95f else 0.55f),
                             shape = CircleShape
                         )
                         .clickable(enabled = canSend) { onSend() },
@@ -463,14 +427,14 @@ fun ChatInputBar(
                 ) {
                     if (isUploading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             color = theme.accentLight,
                             strokeWidth = 2.dp
                         )
                     } else {
-                        NeonMoonPlaneIcon(
+                        SendMoonPlaneIcon(
                             active = canSend,
-                            modifier = Modifier.alpha(if (canSend) 1f else 0.6f)
+                            modifier = Modifier.alpha(if (canSend) 1f else 0.8f)
                         )
                     }
                 }
