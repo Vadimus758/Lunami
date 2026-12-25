@@ -3,8 +3,10 @@ package com.vadimus.lunami
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Log
 
 object AppIconManager {
+    private const val TAG = "AppIconManager"
     private const val PREFS = "lunami_icon_prefs"
     private const val KEY_ALIAS = "current_alias"
 
@@ -22,13 +24,8 @@ object AppIconManager {
     )
 
     private val allAliases = listOf(
-        "LauncherViolet",
-        "LauncherBlue",
-        "LauncherRed",
-        "LauncherGreen",
-        "LauncherYellow",
-        "LauncherMono",
-        "LauncherCyan"
+        "LauncherViolet", "LauncherBlue", "LauncherRed",
+        "LauncherGreen", "LauncherYellow", "LauncherMono", "LauncherCyan"
     )
 
     fun applyThemeIcon(context: Context, themeId: String) {
@@ -39,17 +36,15 @@ object AppIconManager {
 
         val pm = context.packageManager
         val pkg = context.packageName
-
         try {
-            // Сначала включаем новый алиас
+            // Включаем новый алиас
             val targetComp = ComponentName(pkg, "$pkg.$target")
             pm.setComponentEnabledSetting(
                 targetComp,
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP
             )
-
-            // Потом отключаем все остальные
+            // Отключаем все остальные
             allAliases.forEach { alias ->
                 if (alias != target) {
                     val comp = ComponentName(pkg, "$pkg.$alias")
@@ -60,9 +55,10 @@ object AppIconManager {
                     )
                 }
             }
-
             prefs.edit().putString(KEY_ALIAS, target).apply()
-        } catch (_: Exception) {
+            Log.d(TAG, "Icon switched to $target")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to switch icon", e)
         }
     }
 }
