@@ -2,6 +2,7 @@ package com.vadimus.lunami
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 fun sendTextMessage(
     db: FirebaseFirestore,
@@ -13,19 +14,38 @@ fun sendTextMessage(
     replyToText: String = "",
     replyToSender: String = ""
 ) {
-    val messageData = hashMapOf(
+    val chatRef = db.collection("chats").document(chatRoomId)
+    val msgRef = chatRef.collection("messages").document()
+
+    val messageData = hashMapOf<String, Any>(
         "text" to text,
         "senderId" to myHardwareId,
         "senderNickname" to myNickname,
         "senderName" to myDisplayName,
+        "timestamp" to FieldValue.serverTimestamp(),
         "type" to "text",
+        "fileUrl" to "",
+        "fileName" to "",
+        "fileSize" to 0L,
         "replyToText" to replyToText,
-        "replyToSender" to replyToSender,
-        "editedAt" to 0L,
-        "timestamp" to FieldValue.serverTimestamp()
+        "replyToSender" to replyToSender
     )
-    db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
-    updateChatAfterSend(db, chatRoomId, myHardwareId, myDisplayName, text)
+    msgRef.set(messageData)
+
+    chatRef.get().addOnSuccessListener { chatDoc ->
+        val participants = chatDoc.get("participants") as? List<*>
+        val other = participants?.find { it != myHardwareId } as? String
+        val updates = hashMapOf<String, Any>(
+            "lastMessage" to text,
+            "lastSenderId" to myHardwareId,
+            "lastSenderName" to myDisplayName,
+            "lastTimestamp" to FieldValue.serverTimestamp()
+        )
+        if (other != null) {
+            updates["unreadCounts.$other"] = FieldValue.increment(1)
+        }
+        chatRef.set(updates, SetOptions.merge())
+    }
 }
 
 fun sendAttachmentMessage(
@@ -37,46 +57,47 @@ fun sendAttachmentMessage(
     type: String,
     fileUrl: String,
     fileName: String,
-    fileSize: Long
+    fileSize: Long,
+    text: String = "",
+    replyToText: String = "",
+    replyToSender: String = ""
 ) {
-    val preview = if (type == "image") "Фото" else "Файл: $fileName"
-    val messageData = hashMapOf(
-        "text" to "",
+    val chatRef = db.collection("chats").document(chatRoomId)
+    val msgRef = chatRef.collection("messages").document()
+
+    val messageData = hashMapOf<String, Any>(
+        "text" to text,
         "senderId" to myHardwareId,
         "senderNickname" to myNickname,
         "senderName" to myDisplayName,
+        "timestamp" to FieldValue.serverTimestamp(),
         "type" to type,
         "fileUrl" to fileUrl,
         "fileName" to fileName,
         "fileSize" to fileSize,
-        "replyToText" to "",
-        "replyToSender" to "",
-        "editedAt" to 0L,
-        "timestamp" to FieldValue.serverTimestamp()
+        "replyToText" to replyToText,
+        "replyToSender" to replyToSender
     )
-    db.collection("chats").document(chatRoomId).collection("messages").add(messageData)
-    updateChatAfterSend(db, chatRoomId, myHardwareId, myDisplayName, preview)
-}
+    msgRef.set(messageData)
 
-private fun updateChatAfterSend(
-    db: FirebaseFirestore,
-    chatRoomId: String,
-    myHardwareId: String,
-    myDisplayName: String,
-    preview: String
-) {
-    db.collection("chats").document(chatRoomId).get().addOnSuccessListener { chatDoc ->
+    val preview = when {
+        text.isNotBlank() -> text
+        type == "image" -> "Фото"
+        else -> fileName.ifBlank { "Файл" }
+    }
+
+    chatRef.get().addOnSuccessListener { chatDoc ->
         val participants = chatDoc.get("participants") as? List<*>
-        val otherId = participants?.find { it != myHardwareId } as? String
+        val other = participants?.find { it != myHardwareId } as? String
         val updates = hashMapOf<String, Any>(
             "lastMessage" to preview,
-            "lastSenderName" to myDisplayName,
             "lastSenderId" to myHardwareId,
-            "lastTimestamp" to FieldValue.serverTimestamp(),
-            "unreadCounts.$myHardwareId" to 0L,
-            "lastReadTime.$myHardwareId" to FieldValue.serverTimestamp()
+            "lastSenderName" to myDisplayName,
+            "lastTimestamp" to FieldValue.serverTimestamp()
         )
-        if (otherId != null) updates["unreadCounts.$otherId"] = FieldValue.increment(1)
-        db.collection("chats").document(chatRoomId).update(updates)
+        if (other != null) {
+            updates["unreadCounts.$other"] = FieldValue.increment(1)
+        }
+        chatRef.set(updates, SetOptions.merge())
     }
 }
