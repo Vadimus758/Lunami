@@ -1,0 +1,52 @@
+name: Build APK Themed Icon
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Generate themed launcher icons from PNG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          SRC=app/src/main/res/drawable/ic_lunveil_icon.png
+          OUT=app/src/main/res/drawable
+          rm -f $OUT/ic_lunveil_fg_*.xml
+          gen() {
+            NAME=$1
+            MOD=$2
+            convert "$SRC" $MOD -resize 60% -gravity center -background "#05020A" -extent 1024x1024 "$OUT/ic_lunveil_fg_${NAME}.png"
+          }
+          gen violet ""
+          gen pink "-modulate 100,105,128"
+          gen blue "-modulate 100,105,72"
+          gen red "-modulate 100,105,150"
+          gen green "-modulate 100,105,17"
+          gen yellow "-modulate 100,105,183"
+          gen cyan "-modulate 100,105,50"
+          convert "$SRC" -colorspace Gray -resize 60% -gravity center -background "#05020A" -extent 1024x1024 "$OUT/ic_lunveil_fg_mono.png"
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-themed
+          path: app/build/outputs/apk/debug/app-debug.apk
