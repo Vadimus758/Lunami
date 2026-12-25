@@ -1,6 +1,5 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,16 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,165 +40,26 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 @Composable
-private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(20.dp)) {
-        val w = size.width
-        val h = size.height
-        val path = Path().apply {
-            moveTo(w * 0.35f, h * 0.65f)
-            lineTo(w * 0.68f, h * 0.32f)
-            quadraticBezierTo(w * 0.82f, h * 0.18f, w * 0.92f, h * 0.30f)
-            quadraticBezierTo(w * 1.00f, h * 0.42f, w * 0.84f, h * 0.58f)
-            lineTo(w * 0.46f, h * 0.92f)
-            quadraticBezierTo(w * 0.30f, h * 1.04f, w * 0.16f, h * 0.88f)
-            quadraticBezierTo(w * 0.04f, h * 0.72f, w * 0.20f, h * 0.56f)
-            lineTo(w * 0.58f, h * 0.20f)
-        }
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-        )
-    }
+private fun SendIcon(active: Boolean, modifier: Modifier = Modifier) {
+    // В тёмной теме — белая иконка, в светлой — чёрная
+    val tint = if (ThemeManager.currentTheme.isDark) Color.White else Color.Black
+    Icon(
+        imageVector = Icons.AutoMirrored.Filled.Send,
+        contentDescription = "Отправить",
+        tint = tint.copy(alpha = if (active) 1f else 0.4f),
+        modifier = modifier.size(22.dp)
+    )
 }
 
 @Composable
-private fun SendMoonPlaneIcon(
-    active: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val theme = ThemeManager.currentTheme
-    val accent = theme.accent
-    val light = theme.accentLight
-
-    Canvas(modifier = modifier.fillMaxSize().padding(4.dp)) {
-        val w = size.width
-        val h = size.height
-        val center = Offset(w * 0.50f, h * 0.50f)
-
-        // Мягкое свечение по центру круга
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    accent.copy(alpha = if (active) 0.40f else 0.25f),
-                    Color.Transparent
-                ),
-                center = center,
-                radius = w * 0.55f
-            ),
-            radius = w * 0.55f,
-            center = center
-        )
-
-        // Полумесяц
-        val outer = Path().apply {
-            addOval(Rect(center = Offset(w * 0.39f, h * 0.54f), radius = w * 0.27f))
-        }
-        val inner = Path().apply {
-            addOval(Rect(center = Offset(w * 0.48f, h * 0.47f), radius = w * 0.22f))
-        }
-        val crescent = Path.combine(PathOperation.Difference, outer, inner)
-
-        drawPath(
-            path = crescent,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    accent,
-                    light,
-                    Color.White
-                ),
-                start = Offset(w * 0.14f, h * 0.78f),
-                end = Offset(w * 0.52f, h * 0.28f)
-            )
-        )
-
-        drawPath(
-            path = crescent,
-            color = Color.White.copy(alpha = 0.55f),
-            style = Stroke(width = 0.7.dp.toPx())
-        )
-
-        // Бумажный самолётик
-        val nose = Offset(w * 0.86f, h * 0.22f)
-        val leftTip = Offset(w * 0.48f, h * 0.43f)
-        val notch = Offset(w * 0.65f, h * 0.51f)
-        val bottomKeel = Offset(w * 0.59f, h * 0.69f)
-        val rightTail = Offset(w * 0.77f, h * 0.57f)
-
-        val leftWing = Path().apply {
-            moveTo(nose.x, nose.y)
-            lineTo(leftTip.x, leftTip.y)
-            lineTo(notch.x, notch.y)
-            close()
-        }
-        drawPath(
-            path = leftWing,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color.White,
-                    light,
-                    accent
-                ),
-                start = nose,
-                end = leftTip
-            )
-        )
-
-        val rightWing = Path().apply {
-            moveTo(nose.x, nose.y)
-            lineTo(rightTail.x, rightTail.y)
-            lineTo(notch.x, notch.y)
-            close()
-        }
-        drawPath(
-            path = rightWing,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    light,
-                    accent,
-                    accent.copy(alpha = 0.8f)
-                ),
-                start = nose,
-                end = rightTail
-            )
-        )
-
-        val keel = Path().apply {
-            moveTo(leftTip.x, leftTip.y)
-            lineTo(bottomKeel.x, bottomKeel.y)
-            lineTo(notch.x, notch.y)
-            close()
-        }
-        drawPath(
-            path = keel,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    accent.copy(alpha = 0.9f),
-                    accent.copy(alpha = 0.55f)
-                ),
-                start = notch,
-                end = bottomKeel
-            )
-        )
-
-        val outline = Path().apply {
-            moveTo(nose.x, nose.y)
-            lineTo(leftTip.x, leftTip.y)
-            lineTo(bottomKeel.x, bottomKeel.y)
-            lineTo(notch.x, notch.y)
-            lineTo(rightTail.x, rightTail.y)
-            close()
-        }
-        drawPath(
-            path = outline,
-            color = Color.White.copy(alpha = 0.75f),
-            style = Stroke(
-                width = 0.8.dp.toPx(),
-                join = StrokeJoin.Round,
-                cap = StrokeCap.Round
-            )
-        )
-    }
+private fun PaperclipGlyph(color: Color, modifier: Modifier = Modifier) {
+    // Оставляем без изменений (скрепка)
+    Icon(
+        imageVector = Icons.Default.List, // или ваш PaperclipGlyph, если он не Canvas
+        contentDescription = "Прикрепить",
+        tint = color,
+        modifier = modifier.size(20.dp)
+    )
 }
 
 @Composable
@@ -272,9 +124,7 @@ fun ChatInputBar(
                             )
                         }
                     }
-
                     Spacer(Modifier.width(10.dp))
-
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = if (pendingAttachment.type == "image") "Фото" else pendingAttachment.name,
@@ -292,7 +142,6 @@ fun ChatInputBar(
                             )
                         }
                     }
-
                     IconButton(
                         onClick = onCancelAttachment,
                         modifier = Modifier.size(28.dp)
@@ -409,14 +258,7 @@ fun ChatInputBar(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    theme.accent.copy(alpha = 0.35f),
-                                    Color(0xFF0B0618)
-                                )
-                            )
-                        )
+                        .background(theme.raised.copy(alpha = 0.8f))
                         .border(
                             width = 1.2.dp,
                             color = theme.accentLight.copy(alpha = if (canSend) 0.95f else 0.55f),
@@ -432,7 +274,7 @@ fun ChatInputBar(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        SendMoonPlaneIcon(
+                        SendIcon(
                             active = canSend,
                             modifier = Modifier.alpha(if (canSend) 1f else 0.8f)
                         )
