@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -137,10 +139,10 @@ fun ChatBubble(
                         AsyncImage(
                             model = message.fileUrl,
                             contentDescription = "Изображение",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .width(230.dp)
-                                .height(160.dp)
+                                .widthIn(max = 235.dp)
+                                .heightIn(max = 320.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .combinedClickable(
                                     onClick = { onImageClick(message.fileUrl) },
@@ -161,7 +163,7 @@ fun ChatBubble(
 
                 "file" -> {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 250.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -171,13 +173,14 @@ fun ChatBubble(
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
+                        Column(modifier = Modifier.widthIn(max = 190.dp)) {
                             Text(
                                 text = message.fileName.ifBlank { "Файл" },
                                 color = Color(0xFFF5F1FF),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (message.fileSize > 0L) {
                                 Text(
@@ -187,6 +190,15 @@ fun ChatBubble(
                                 )
                             }
                         }
+                    }
+                    if (message.text.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = message.text,
+                            color = Color(0xFFF5F1FF),
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp
+                        )
                     }
                 }
 
