@@ -25,6 +25,7 @@ object ThemeManager {
         if (saved != null) {
             currentTheme = saved
         }
+        AppIconManager.applyThemeIcon(context.applicationContext, currentTheme.id)
     }
 
     fun setTheme(preset: ThemePreset) {
@@ -33,6 +34,7 @@ object ThemeManager {
             ?.edit()
             ?.putString(KEY_THEME_ID, preset.id)
             ?.apply()
+        appContext?.let { AppIconManager.applyThemeIcon(it, preset.id) }
     }
 
     fun setTheme(context: Context, preset: ThemePreset) {
