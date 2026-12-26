@@ -7,13 +7,12 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/ic_launcher_violet"
+        android:roundIcon="@mipmap/ic_launcher_violet"
         android:label="Lunveil"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <!-- Основная активность БЕЗ intent-filter LAUNCHER, чтобы не было дублирования -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -21,13 +20,12 @@
             android:windowSoftInputMode="adjustResize"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
-        <!-- Алиас для фиолетовой темы (по умолчанию) -->
         <activity-alias
             android:name=".LauncherViolet"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_violet"
+            android:roundIcon="@mipmap/ic_launcher_violet"
             android:label="Lunveil"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -51,11 +49,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".LauncherRed"
+            android:name=".LauncherCyan"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_red"
-            android:roundIcon="@mipmap/ic_launcher_red"
+            android:icon="@mipmap/ic_launcher_cyan"
+            android:roundIcon="@mipmap/ic_launcher_cyan"
             android:label="Lunveil"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -93,11 +91,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".LauncherMono"
+            android:name=".LauncherOrange"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_mono"
-            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:icon="@mipmap/ic_launcher_orange"
+            android:roundIcon="@mipmap/ic_launcher_orange"
             android:label="Lunveil"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -107,11 +105,39 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".LauncherCyan"
+            android:name=".LauncherRed"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_cyan"
-            android:roundIcon="@mipmap/ic_launcher_cyan"
+            android:icon="@mipmap/ic_launcher_red"
+            android:roundIcon="@mipmap/ic_launcher_red"
+            android:label="Lunveil"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_pink"
+            android:roundIcon="@mipmap/ic_launcher_pink"
+            android:label="Lunveil"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
             android:label="Lunveil"
             android:targetActivity=".MainActivity">
             <intent-filter>
