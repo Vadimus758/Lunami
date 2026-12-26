@@ -1,5 +1,6 @@
 package com.vadimus.lunami
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,8 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,13 +42,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+private val SendMonochromeFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0f, 0f, 0f, 0f, 255f,
+            0f, 0f, 0f, 0f, 255f,
+            0f, 0f, 0f, 0f, 255f,
+            0.3f, 0.59f, 0.11f, 0f, 0f
+        )
+    )
+)
+
 @Composable
 private fun SendIcon(active: Boolean, modifier: Modifier = Modifier) {
-    Icon(
-        imageVector = Icons.AutoMirrored.Filled.Send,
+    Image(
+        painter = painterResource(id = R.drawable.ic_send_lunveil),
         contentDescription = "Отправить",
-        tint = Color.White.copy(alpha = if (active) 1f else 0.4f),
-        modifier = modifier.size(22.dp)
+        colorFilter = SendMonochromeFilter,
+        modifier = modifier
+            .size(28.dp)
+            .alpha(if (active) 1f else 0.45f)
     )
 }
 
@@ -271,10 +287,7 @@ fun ChatInputBar(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        SendIcon(
-                            active = canSend,
-                            modifier = Modifier.alpha(if (canSend) 1f else 0.8f)
-                        )
+                        SendIcon(active = canSend)
                     }
                 }
             }
