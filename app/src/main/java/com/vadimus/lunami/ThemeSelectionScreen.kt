@@ -37,10 +37,9 @@ fun ThemeSelectionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07030F))
+            .background(theme.background)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        // Шапка
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -78,11 +77,12 @@ fun ThemeSelectionScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Выбери цветовую схему",
+                text = "Выбери цветовую схему. Цвет иконки приложения настраивается отдельно в разделе «Настройки».",
                 color = Color(0xFF9E95B8),
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
             ThemeManager.presets.forEach { preset ->
                 val isSelected = preset.id == theme.id
@@ -128,10 +128,7 @@ fun ThemeSelectionScreen(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            // Блок выбора иконки приложения (независимо от темы)
-            AppIconPickerSection()
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
