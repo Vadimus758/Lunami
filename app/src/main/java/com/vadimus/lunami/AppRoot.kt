@@ -1,7 +1,6 @@
 package com.vadimus.lunami
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -384,7 +383,9 @@ private fun MainAppContent() {
                         },
                         onAvatarUpdated = { url -> myAvatarUrl = url }
                     )
-                    "settings" -> SettingsScreen(
+                    "settings" -> AdvancedSettingsScreen(
+                        myHardwareId = myHardwareId,
+                        myPublicId = myPublicId,
                         onBack = { currentTab = "chats" }
                     )
                     "activity" -> Box(
