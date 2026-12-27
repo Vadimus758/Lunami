@@ -9,7 +9,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ThemeManager.init(this)
         setContent {
-            MainApp()
+            LunamiTheme {
+                MainApp()
+            }
         }
     }
 }
