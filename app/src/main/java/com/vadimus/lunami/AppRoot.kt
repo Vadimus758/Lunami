@@ -1,4 +1,3 @@
-
 package com.vadimus.lunami
 
 import android.content.Intent
@@ -33,9 +32,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainApp() {
-    BiometricLockGate {
-        MainAppContent()
-    }
+    BiometricLockGate { MainAppContent() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,39 +47,22 @@ private fun MainAppContent() {
 
     LaunchedEffect(Unit) {
         if (AuthManager.currentUser == null) {
-            try {
-                AuthManager.signInAnonymously()
-            } catch (_: Exception) {
-            }
+            try { AuthManager.signInAnonymously() } catch (_: Exception) {}
         }
     }
 
     if (storedId == null) {
-        BackHandler(enabled = showRecoveryInput) {
-            showRecoveryInput = false
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(theme.background)
-        ) {
+        BackHandler(enabled = showRecoveryInput) { showRecoveryInput = false }
+        Box(Modifier.fillMaxSize().background(theme.background)) {
             if (showRecoveryInput) {
-                RecoveryKeyInputScreen(
-                    onBack = { showRecoveryInput = false },
-                    onRecovered = { id ->
-                        deviceAuth.saveId(id)
-                        storedId = id
-                    }
-                )
+                RecoveryKeyInputScreen(onBack = { showRecoveryInput = false }, onRecovered = {
+                    deviceAuth.saveId(it); storedId = it
+                })
             } else {
-                AuthScreen(
-                    onAnonymousLogin = {
-                        val id = deviceAuth.generateHardwareId()
-                        deviceAuth.saveId(id)
-                        storedId = id
-                    },
-                    onRecovery = { showRecoveryInput = true }
-                )
+                AuthScreen(onAnonymousLogin = {
+                    val id = deviceAuth.generateHardwareId()
+                    deviceAuth.saveId(id); storedId = id
+                }, onRecovery = { showRecoveryInput = true })
             }
         }
         return
@@ -104,6 +84,7 @@ private fun MainAppContent() {
     var recoveryKey by remember { mutableStateOf("") }
 
     var currentTab by remember { mutableStateOf("chats") }
+    var settingsSub by remember { mutableStateOf("main") }
     var activeChatId by remember { mutableStateOf<String?>(null) }
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
@@ -164,25 +145,17 @@ private fun MainAppContent() {
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     isAppForeground = true
-                    db.collection("users").document(myHardwareId)
-                        .set(
-                            mapOf(
-                                "isOnline" to true,
-                                "lastSeen" to FieldValue.serverTimestamp()
-                            ),
-                            SetOptions.merge()
-                        )
+                    db.collection("users").document(myHardwareId).set(
+                        mapOf("isOnline" to true, "lastSeen" to FieldValue.serverTimestamp()),
+                        SetOptions.merge()
+                    )
                 }
                 Lifecycle.Event.ON_STOP -> {
                     isAppForeground = false
-                    db.collection("users").document(myHardwareId)
-                        .set(
-                            mapOf(
-                                "isOnline" to false,
-                                "lastSeen" to FieldValue.serverTimestamp()
-                            ),
-                            SetOptions.merge()
-                        )
+                    db.collection("users").document(myHardwareId).set(
+                        mapOf("isOnline" to false, "lastSeen" to FieldValue.serverTimestamp()),
+                        SetOptions.merge()
+                    )
                 }
                 else -> {}
             }
@@ -206,25 +179,17 @@ private fun MainAppContent() {
                 val defaultNick = "@user_${newId.take(4)}"
                 userRef.set(
                     hashMapOf(
-                        "publicId" to newId,
-                        "nickname" to defaultNick,
-                        "realName" to "",
-                        "bio" to "",
-                        "avatarUrl" to "",
-                        "isInvisible" to false,
-                        "isOnline" to true
+                        "publicId" to newId, "nickname" to defaultNick,
+                        "realName" to "", "bio" to "", "avatarUrl" to "",
+                        "isInvisible" to false, "isOnline" to true
                     ),
                     SetOptions.merge()
                 ).addOnSuccessListener {
-                    myPublicId = newId
-                    myNickname = defaultNick
+                    myPublicId = newId; myNickname = defaultNick
                 }
             }
             userRef.set(
-                mapOf(
-                    "isOnline" to true,
-                    "lastSeen" to FieldValue.serverTimestamp()
-                ),
+                mapOf("isOnline" to true, "lastSeen" to FieldValue.serverTimestamp()),
                 SetOptions.merge()
             )
             ensureRecoveryKey()
@@ -235,10 +200,7 @@ private fun MainAppContent() {
         val userRef = db.collection("users").document(myHardwareId)
         delay(1500)
         while (true) {
-            userRef.set(
-                mapOf("lastSeen" to FieldValue.serverTimestamp()),
-                SetOptions.merge()
-            )
+            userRef.set(mapOf("lastSeen" to FieldValue.serverTimestamp()), SetOptions.merge())
             delay(30_000)
         }
     }
@@ -250,8 +212,7 @@ private fun MainAppContent() {
                     var sum = 0
                     for (doc in snap.documents) {
                         val map = doc.get("unreadCounts") as? Map<*, *>
-                        val raw = map?.get(myHardwareId)
-                            ?: doc.get("unreadCounts.$myHardwareId")
+                        val raw = map?.get(myHardwareId) ?: doc.get("unreadCounts.$myHardwareId")
                         sum += readInt(raw)
                     }
                     totalUnread = sum
@@ -260,15 +221,8 @@ private fun MainAppContent() {
     }
 
     if (showRecoveryKey) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(theme.background)
-        ) {
-            RecoveryKeyDisplayScreen(
-                key = recoveryKey,
-                onDone = { showRecoveryKey = false }
-            )
+        Box(Modifier.fillMaxSize().background(theme.background)) {
+            RecoveryKeyDisplayScreen(key = recoveryKey, onDone = { showRecoveryKey = false })
         }
         return
     }
@@ -276,10 +230,7 @@ private fun MainAppContent() {
     if (showCreateSheet) {
         CreateBottomSheet(
             onDismiss = { showCreateSheet = false },
-            onNewChat = {
-                showCreateSheet = false
-                currentTab = "search"
-            },
+            onNewChat = { showCreateSheet = false; currentTab = "search" },
             scanLauncher = scanLauncher,
             cameraPermissionLauncher = cameraPermissionLauncher
         )
@@ -304,26 +255,17 @@ private fun MainAppContent() {
             myHardwareId = myHardwareId,
             onBack = { viewUserProfileId = null },
             onStartChat = { id, name ->
-                viewUserProfileId = null
-                activeChatId = id
-                activeChatName = name
+                viewUserProfileId = null; activeChatId = id; activeChatName = name
             }
         )
         return
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(theme.background)
-    ) {
+    Box(Modifier.fillMaxSize().background(theme.background)) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                ModalDrawerSheet(
-                    modifier = Modifier.width(300.dp),
-                    drawerContainerColor = theme.panel
-                ) {
+                ModalDrawerSheet(modifier = Modifier.width(300.dp), drawerContainerColor = theme.panel) {
                     AppDrawerContent(
                         myPublicId = myPublicId,
                         myNickname = myNickname,
@@ -333,6 +275,7 @@ private fun MainAppContent() {
                         totalUnread = totalUnread,
                         onItemClick = { tab ->
                             currentTab = tab
+                            if (tab == "settings") settingsSub = "main"
                             scope.launch { drawerState.close() }
                         },
                         onInvite = {
@@ -341,9 +284,7 @@ private fun MainAppContent() {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)
                             }
-                            context.startActivity(
-                                Intent.createChooser(intent, "Пригласить друга")
-                            )
+                            context.startActivity(Intent.createChooser(intent, "Пригласить друга"))
                         }
                     )
                 }
@@ -352,13 +293,7 @@ private fun MainAppContent() {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = {
-                            Text(
-                                "Lunveil",
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        },
+                        title = { Text("Lunveil", fontWeight = FontWeight.Bold, color = Color.White) },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Default.Menu, "Меню", tint = Color.White)
@@ -380,29 +315,22 @@ private fun MainAppContent() {
                 bottomBar = {
                     BottomNavBar(
                         currentTab = currentTab,
-                        onTabClick = { currentTab = it },
+                        onTabClick = {
+                            currentTab = it
+                            if (it == "settings") settingsSub = "main"
+                        },
                         onCreateClick = { showCreateSheet = true }
                     )
                 },
                 containerColor = theme.background
             ) { padding ->
-                Box(
-                    modifier = Modifier
-                        .padding(padding)
-                        .fillMaxSize()
-                        .background(theme.background)
-                ) {
+                Box(Modifier.padding(padding).fillMaxSize().background(theme.background)) {
                     when (currentTab) {
                         "chats" -> ChatListScreen(
                             myHardwareId = myHardwareId,
-                            onChatClick = { id, name ->
-                                activeChatId = id
-                                activeChatName = name
-                            }
+                            onChatClick = { id, name -> activeChatId = id; activeChatName = name }
                         )
-                        "search" -> SearchScreen(
-                            onUserClick = { id -> viewUserProfileId = id }
-                        )
+                        "search" -> SearchScreen(onUserClick = { id -> viewUserProfileId = id })
                         "profile" -> MyProfileScreen(
                             myHardwareId = myHardwareId,
                             myPublicId = myPublicId,
@@ -410,23 +338,20 @@ private fun MainAppContent() {
                             myRealName = myRealName,
                             myBio = myBio,
                             myAvatarUrl = myAvatarUrl,
-                            onSave = { n, r, b ->
-                                myNickname = n
-                                myRealName = r
-                                myBio = b
-                            },
+                            onSave = { n, r, b -> myNickname = n; myRealName = r; myBio = b },
                             onAvatarUpdated = { url -> myAvatarUrl = url },
-                            onOpenSettings = { currentTab = "settings" }
+                            onOpenSettings = { section ->
+                                settingsSub = section
+                                currentTab = "settings"
+                            }
                         )
                         "settings" -> AdvancedSettingsScreen(
                             myHardwareId = myHardwareId,
                             myPublicId = myPublicId,
-                            onBack = { currentTab = "chats" }
+                            onBack = { settingsSub = "main"; currentTab = "chats" },
+                            initialSub = settingsSub
                         )
-                        "activity" -> Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        "activity" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("Нет новых уведомлений", color = Color.Gray)
                         }
                     }
