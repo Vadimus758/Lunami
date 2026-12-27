@@ -4,16 +4,19 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 data class ThemePreset(
     val id: String,
+    val name: String,
     val title: String,
     val background: Color,
     val panel: Color,
     val raised: Color,
     val accent: Color,
-    val accentLight: Color
+    val accentLight: Color,
+    val gradient: Brush
 )
 
 object ThemeManager {
@@ -21,15 +24,60 @@ object ThemeManager {
     private const val KEY_THEME_ID = "selected_theme_id"
 
     val presets: List<ThemePreset> = listOf(
-        ThemePreset("violet", "Фиолетовая", Color(0xFF07030F), Color(0xFF120A24), Color(0xFF1C1035), Color(0xFF9B5CFF), Color(0xFFC9A6FF)),
-        ThemePreset("blue", "Синяя", Color(0xFF03070F), Color(0xFF0A1224), Color(0xFF101C35), Color(0xFF3B82F6), Color(0xFF93C5FD)),
-        ThemePreset("cyan", "Голубая", Color(0xFF030F0F), Color(0xFF0A1F24), Color(0xFF103035), Color(0xFF06B6D4), Color(0xFF67E8F9)),
-        ThemePreset("green", "Зелёная", Color(0xFF030F07), Color(0xFF0A1F12), Color(0xFF10301C), Color(0xFF22C55E), Color(0xFF86EFAC)),
-        ThemePreset("yellow", "Жёлтая", Color(0xFF0F0F03), Color(0xFF1F1F0A), Color(0xFF303010), Color(0xFFEAB308), Color(0xFFFDE047)),
-        ThemePreset("orange", "Оранжевая", Color(0xFF0F0703), Color(0xFF1F120A), Color(0xFF301C10), Color(0xFFF97316), Color(0xFFFDBA74)),
-        ThemePreset("red", "Красная", Color(0xFF0F0303), Color(0xFF1F0A0A), Color(0xFF301010), Color(0xFFEF4444), Color(0xFFFCA5A5)),
-        ThemePreset("pink", "Розовая", Color(0xFF0F030A), Color(0xFF1F0A15), Color(0xFF301020), Color(0xFFEC4899), Color(0xFFF9A8D4)),
-        ThemePreset("mono", "Чёрно-белая", Color(0xFF070707), Color(0xFF121212), Color(0xFF1C1C1C), Color(0xFF9E9E9E), Color(0xFFE0E0E0))
+        ThemePreset(
+            "violet", "violet", "Фиолетовая",
+            Color(0xFF07030F), Color(0xFF120A24), Color(0xFF1C1035),
+            Color(0xFF9B5CFF), Color(0xFFC9A6FF),
+            Brush.verticalGradient(listOf(Color(0xFF1C1035), Color(0xFF07030F)))
+        ),
+        ThemePreset(
+            "blue", "blue", "Синяя",
+            Color(0xFF03070F), Color(0xFF0A1224), Color(0xFF101C35),
+            Color(0xFF3B82F6), Color(0xFF93C5FD),
+            Brush.verticalGradient(listOf(Color(0xFF101C35), Color(0xFF03070F)))
+        ),
+        ThemePreset(
+            "cyan", "cyan", "Голубая",
+            Color(0xFF030F0F), Color(0xFF0A1F24), Color(0xFF103035),
+            Color(0xFF06B6D4), Color(0xFF67E8F9),
+            Brush.verticalGradient(listOf(Color(0xFF103035), Color(0xFF030F0F)))
+        ),
+        ThemePreset(
+            "green", "green", "Зелёная",
+            Color(0xFF030F07), Color(0xFF0A1F12), Color(0xFF10301C),
+            Color(0xFF22C55E), Color(0xFF86EFAC),
+            Brush.verticalGradient(listOf(Color(0xFF10301C), Color(0xFF030F07)))
+        ),
+        ThemePreset(
+            "yellow", "yellow", "Жёлтая",
+            Color(0xFF0F0F03), Color(0xFF1F1F0A), Color(0xFF303010),
+            Color(0xFFEAB308), Color(0xFFFDE047),
+            Brush.verticalGradient(listOf(Color(0xFF303010), Color(0xFF0F0F03)))
+        ),
+        ThemePreset(
+            "orange", "orange", "Оранжевая",
+            Color(0xFF0F0703), Color(0xFF1F120A), Color(0xFF301C10),
+            Color(0xFFF97316), Color(0xFFFDBA74),
+            Brush.verticalGradient(listOf(Color(0xFF301C10), Color(0xFF0F0703)))
+        ),
+        ThemePreset(
+            "red", "red", "Красная",
+            Color(0xFF0F0303), Color(0xFF1F0A0A), Color(0xFF301010),
+            Color(0xFFEF4444), Color(0xFFFCA5A5),
+            Brush.verticalGradient(listOf(Color(0xFF301010), Color(0xFF0F0303)))
+        ),
+        ThemePreset(
+            "pink", "pink", "Розовая",
+            Color(0xFF0F030A), Color(0xFF1F0A15), Color(0xFF301020),
+            Color(0xFFEC4899), Color(0xFFF9A8D4),
+            Brush.verticalGradient(listOf(Color(0xFF301020), Color(0xFF0F030A)))
+        ),
+        ThemePreset(
+            "mono", "mono", "Чёрно-белая",
+            Color(0xFF070707), Color(0xFF121212), Color(0xFF1C1C1C),
+            Color(0xFF9E9E9E), Color(0xFFE0E0E0),
+            Brush.verticalGradient(listOf(Color(0xFF1C1C1C), Color(0xFF070707)))
+        )
     )
 
     var currentTheme: ThemePreset by mutableStateOf(presets.first())
