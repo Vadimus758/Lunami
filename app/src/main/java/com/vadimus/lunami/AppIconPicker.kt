@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,63 +62,60 @@ fun AppIconPickerSection() {
         )
         Spacer(Modifier.height(12.dp))
 
-        val rows = AppIconManager.options.chunked(3)
-        rows.forEachIndexed { rowIndex, rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowItems.forEach { option ->
-                    val isSelected = option.id == selectedId
-                    Column(
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppIconManager.options.forEach { option ->
+                val isSelected = option.id == selectedId
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isSelected) theme.accent.copy(alpha = 0.20f)
+                            else theme.raised.copy(alpha = 0.5f)
+                        )
+                        .border(
+                            width = if (isSelected) 1.6.dp else 1.dp,
+                            color = if (isSelected) theme.accentLight
+                            else theme.accent.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable {
+                            AppIconManager.applyIcon(context, option.id)
+                            selectedId = option.id
+                            Toast.makeText(context, "Иконка: ${option.title}", Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = option.drawableRes),
+                        contentDescription = option.title,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (isSelected) theme.accent.copy(alpha = 0.22f)
-                                else theme.raised.copy(alpha = 0.5f)
-                            )
-                            .border(
-                                width = if (isSelected) 1.8.dp else 1.dp,
-                                color = if (isSelected) theme.accentLight
-                                else theme.accent.copy(alpha = 0.18f),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .clickable {
-                                AppIconManager.applyIcon(context, option.id)
-                                selectedId = option.id
-                                Toast.makeText(
-                                    context,
-                                    "Иконка: ${option.title}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = option.title,
+                        color = if (isSelected) Color.White else Color(0xFFCFC7E6),
+                        fontSize = 14.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) theme.accent else Color.Transparent)
+                            .border(1.5.dp, theme.accentLight.copy(alpha = 0.7f), CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = option.drawableRes),
-                            contentDescription = option.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = option.title,
-                            color = if (isSelected) Color.White else Color(0xFFCFC7E6),
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        )
+                        if (isSelected) {
+                            Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
-                repeat(3 - rowItems.size) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-            if (rowIndex < rows.lastIndex) {
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
