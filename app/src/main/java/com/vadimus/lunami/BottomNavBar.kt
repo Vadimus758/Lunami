@@ -18,6 +18,8 @@ fun BottomNavBar(
     onTabClick: (String) -> Unit,
     onCreateClick: () -> Unit
 ) {
+    val theme = ThemeManager.currentTheme
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -25,7 +27,7 @@ fun BottomNavBar(
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            containerColor = theme.panel.copy(alpha = 0.96f),
             tonalElevation = 8.dp,
             windowInsets = WindowInsets(0, 0, 0, 0),
             modifier = Modifier.clip(RoundedCornerShape(28.dp))
@@ -71,12 +73,11 @@ fun BottomNavBar(
 
 @Composable
 private fun navItemColors(): NavigationBarItemColors {
-    val accent = MaterialTheme.colorScheme.primary
-    val accentLight = MaterialTheme.colorScheme.secondary
+    val theme = ThemeManager.currentTheme
     return NavigationBarItemDefaults.colors(
-        selectedIconColor = accent,
-        selectedTextColor = accentLight,
-        indicatorColor = accent.copy(alpha = 0.22f),
+        selectedIconColor = theme.accent,
+        selectedTextColor = theme.accentLight,
+        indicatorColor = theme.accent.copy(alpha = 0.22f),
         unselectedIconColor = androidx.compose.ui.graphics.Color.Gray,
         unselectedTextColor = androidx.compose.ui.graphics.Color.Gray
     )
