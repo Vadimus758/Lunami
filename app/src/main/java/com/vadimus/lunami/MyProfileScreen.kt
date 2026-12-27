@@ -39,7 +39,8 @@ fun MyProfileScreen(
     myBio: String,
     myAvatarUrl: String,
     onSave: (String, String, String) -> Unit,
-    onAvatarUpdated: (String) -> Unit
+    onAvatarUpdated: (String) -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
@@ -221,35 +222,35 @@ fun MyProfileScreen(
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Settings) },
             title = "Настройки",
-            onClick = soon
+            onClick = onOpenSettings
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Notifications) },
             title = "Уведомления",
             subtitle = "Звуки, вибрация, уведомления",
-            onClick = soon
+            onClick = onOpenSettings
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Lock) },
             title = "Конфиденциальность",
-            onClick = soon
+            onClick = onOpenSettings
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Lock) },
             title = "Безопасность",
-            onClick = soon
+            onClick = onOpenSettings
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.List) },
             title = "Устройства",
             subtitle = "Управление сессиями",
-            onClick = soon
+            onClick = onOpenSettings
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Info) },
             title = "О приложении",
             subtitle = "Версия 1.0.0",
-            onClick = soon
+            onClick = onOpenSettings
         )
     }
 }
