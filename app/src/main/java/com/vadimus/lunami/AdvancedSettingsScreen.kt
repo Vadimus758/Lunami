@@ -33,9 +33,10 @@ import com.google.firebase.firestore.SetOptions
 fun AdvancedSettingsScreen(
     myHardwareId: String,
     myPublicId: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    initialSub: String = "main"
 ) {
-    var sub by remember { mutableStateOf("main") }
+    var sub by remember(initialSub) { mutableStateOf(initialSub) }
     BackHandler(enabled = sub != "main") { sub = "main" }
 
     when (sub) {
@@ -46,9 +47,13 @@ fun AdvancedSettingsScreen(
         "devices" -> DevicesSettingsSubScreen(myHardwareId, myPublicId) { sub = "main" }
         "about" -> AboutSettingsSubScreen { sub = "main" }
         else -> SettingsMainScreen(
-            onBack, { sub = "theme" }, { sub = "recovery" },
-            { sub = "notifications" }, { sub = "privacy" },
-            { sub = "devices" }, { sub = "about" }
+            onBack = onBack,
+            onThemeClick = { sub = "theme" },
+            onRecoveryClick = { sub = "recovery" },
+            onNotificationsClick = { sub = "notifications" },
+            onPrivacyClick = { sub = "privacy" },
+            onDevicesClick = { sub = "devices" },
+            onAboutClick = { sub = "about" }
         )
     }
 }
@@ -88,15 +93,13 @@ fun SettingsMainScreen(
         SettingsHeader("Настройки", onBack)
         Spacer(Modifier.height(18.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsRow("🎨", "Тема оформления", onThemeClick)
+            SettingsRow("🎨", "Оформление и иконка", onThemeClick)
             SettingsRow("🔔", "Уведомления", onNotificationsClick)
             SettingsRow("🔒", "Конфиденциальность", onPrivacyClick)
             SettingsRow("🔑", "Ключ восстановления", onRecoveryClick)
             SettingsRow("📱", "Устройства", onDevicesClick)
             SettingsRow("ℹ️", "О приложении", onAboutClick)
         }
-        Spacer(Modifier.height(18.dp))
-        AppIconPickerSection()
         Spacer(Modifier.height(28.dp))
     }
 }
