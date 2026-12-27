@@ -1,9 +1,11 @@
 package com.vadimus.lunami
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -44,6 +46,7 @@ private fun MainAppContent() {
     var storedId by remember { mutableStateOf<String?>(deviceAuth.getStoredId()) }
     var showRecoveryInput by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val theme = ThemeManager.currentTheme
 
     LaunchedEffect(Unit) {
         if (AuthManager.currentUser == null) {
@@ -99,9 +102,11 @@ private fun MainAppContent() {
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+    var showThemeScreen by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
         when {
+            showThemeScreen -> showThemeScreen = false
             showRecoveryKey -> showRecoveryKey = false
             showCreateSheet -> showCreateSheet = false
             activeChatId != null -> activeChatId = null
@@ -258,6 +263,13 @@ private fun MainAppContent() {
         return
     }
 
+    if (showThemeScreen) {
+        ThemeSelectionScreen(
+            onBack = { showThemeScreen = false }
+        )
+        return
+    }
+
     if (showCreateSheet) {
         CreateBottomSheet(
             onDismiss = { showCreateSheet = false },
@@ -297,102 +309,129 @@ private fun MainAppContent() {
         return
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(
-                modifier = Modifier.width(300.dp),
-                drawerContainerColor = Panel
-            ) {
-                AppDrawerContent(
-                    myPublicId = myPublicId,
-                    myNickname = myNickname,
-                    myRealName = myRealName,
-                    myAvatarUrl = myAvatarUrl,
-                    currentTab = currentTab,
-                    totalUnread = totalUnread,
-                    onItemClick = { tab ->
-                        currentTab = tab
-                        scope.launch { drawerState.close() }
-                    },
-                    onInvite = {
-                        val shareText = "Присоединяйся в Lunveil! Мой ID: $myPublicId"
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        context.startActivity(
-                            Intent.createChooser(intent, "Пригласить друга")
-                        )
-                    }
-                )
-            }
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
     ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text("Lunveil", fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, "Меню", tint = Color.White)
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { currentTab = "search" }) {
-                            Icon(Icons.Default.Search, "Поиск", tint = Color.White)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    )
-                )
-            },
-            bottomBar = {
-                BottomNavBar(
-                    currentTab = currentTab,
-                    onTabClick = { currentTab = it },
-                    onCreateClick = { showCreateSheet = true }
-                )
-            },
-            containerColor = Color.Transparent
-        ) { padding ->
-            Box(modifier = Modifier.padding(padding)) {
-                when (currentTab) {
-                    "chats" -> ChatListScreen(
-                        myHardwareId = myHardwareId,
-                        onChatClick = { id, name ->
-                            activeChatId = id
-                            activeChatName = name
-                        }
-                    )
-                    "search" -> SearchScreen(
-                        onUserClick = { id -> viewUserProfileId = id }
-                    )
-                    "profile" -> MyProfileScreen(
-                        myHardwareId = myHardwareId,
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                ModalDrawerSheet(
+                    modifier = Modifier.width(300.dp),
+                    drawerContainerColor = theme.panel
+                ) {
+                    AppDrawerContent(
                         myPublicId = myPublicId,
                         myNickname = myNickname,
                         myRealName = myRealName,
-                        myBio = myBio,
                         myAvatarUrl = myAvatarUrl,
-                        onSave = { n, r, b ->
-                            myNickname = n
-                            myRealName = r
-                            myBio = b
+                        currentTab = currentTab,
+                        totalUnread = totalUnread,
+                        onItemClick = { tab ->
+                            currentTab = tab
+                            scope.launch { drawerState.close() }
                         },
-                        onAvatarUpdated = { url -> myAvatarUrl = url }
+                        onInvite = {
+                            val shareText = "Присоединяйся в Lunveil! Мой ID: $myPublicId"
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(intent, "Пригласить друга")
+                            )
+                        }
                     )
-                    "settings" -> AdvancedSettingsScreen(
-                        myHardwareId = myHardwareId,
-                        myPublicId = myPublicId,
-                        onBack = { currentTab = "chats" }
+                }
+            }
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = { Text("Lunveil", fontWeight = FontWeight.Bold, color = Color.White) },
+                        navigationIcon = {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(Icons.Default.Menu, "Меню", tint = Color.White)
+                            }
+                        },
+                        actions = {
+                            IconButton(onClick = { currentTab = "search" }) {
+                                Icon(Icons.Default.Search, "Поиск", tint = Color.White)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = theme.background,
+                            titleContentColor = Color.White,
+                            actionIconContentColor = Color.White,
+                            navigationIconContentColor = Color.White
+                        )
                     )
-                    "activity" -> Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("Нет новых уведомлений", color = Color.Gray)
+                },
+                bottomBar = {
+                    BottomNavBar(
+                        currentTab = currentTab,
+                        onTabClick = { currentTab = it },
+                        onCreateClick = { showCreateSheet = true }
+                    )
+                },
+                containerColor = theme.background
+            ) { padding ->
+                Box(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .background(theme.background)
+                ) {
+                    when (currentTab) {
+                        "chats" -> ChatListScreen(
+                            myHardwareId = myHardwareId,
+                            onChatClick = { id, name ->
+                                activeChatId = id
+                                activeChatName = name
+                            }
+                        )
+                        "search" -> SearchScreen(
+                            onUserClick = { id -> viewUserProfileId = id }
+                        )
+                        "profile" -> MyProfileScreen(
+                            myHardwareId = myHardwareId,
+                            myPublicId = myPublicId,
+                            myNickname = myNickname,
+                            myRealName = myRealName,
+                            myBio = myBio,
+                            myAvatarUrl = myAvatarUrl,
+                            onSave = { n, r, b ->
+                                myNickname = n
+                                myRealName = r
+                                myBio = b
+                            },
+                            onAvatarUpdated = { url -> myAvatarUrl = url }
+                        )
+                        "settings" -> AdvancedSettingsScreen(
+                            myHardwareId = myHardwareId,
+                            myPublicId = myPublicId,
+                            onBack = { currentTab = "chats" },
+                            onThemeClick = { showThemeScreen = true },
+                            onNotificationsClick = {
+                                Toast.makeText(context, "Уведомления", Toast.LENGTH_SHORT).show()
+                            },
+                            onPrivacyClick = {
+                                Toast.makeText(context, "Конфиденциальность", Toast.LENGTH_SHORT).show()
+                            },
+                            onDevicesClick = {
+                                Toast.makeText(context, "Устройства", Toast.LENGTH_SHORT).show()
+                            },
+                            onAboutClick = {
+                                Toast.makeText(context, "Lunveil 1.0.0", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                        "activity" -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Нет новых уведомлений", color = Color.Gray)
+                        }
                     }
                 }
             }
