@@ -3,8 +3,10 @@ package com.vadimus.lunami
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +34,7 @@ fun AdvancedSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(theme.background)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         Row(
@@ -98,6 +101,8 @@ fun AdvancedSettingsScreen(
         Spacer(Modifier.height(18.dp))
 
         AppIconPickerSection()
+
+        Spacer(Modifier.height(24.dp))
     }
 }
 
