@@ -185,7 +185,9 @@ private fun SettingsRow(
 private fun NotificationsSettingsSubScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
-    val prefs = remember { context.getSharedPreferences("lunami_settings_prefs", Context.MODE_PRIVATE) }
+    val prefs = remember {
+        context.getSharedPreferences("lunami_settings_prefs", Context.MODE_PRIVATE)
+    }
 
     var notifEnabled by remember { mutableStateOf(prefs.getBoolean("notif_enabled", true)) }
     var soundEnabled by remember { mutableStateOf(prefs.getBoolean("notif_sound", true)) }
@@ -430,7 +432,9 @@ private fun RecoverySettingsSubScreen(
                         }
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = theme.accent),
             enabled = !loading
@@ -530,7 +534,9 @@ private fun DevicesSettingsSubScreen(
         if (!confirmReset) {
             Button(
                 onClick = { confirmReset = true },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
             ) {
@@ -574,5 +580,4 @@ private fun DevicesSettingsSubScreen(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
                     ) {
-                        Text("Сбросить", color = Color.White, fontWeight = FontWeight.Bold)
-          
+              
