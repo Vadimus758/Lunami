@@ -384,9 +384,7 @@ private fun MainAppContent() {
                         },
                         onAvatarUpdated = { url -> myAvatarUrl = url }
                     )
-                    "settings" -> AdvancedSettingsScreen(
-                        myHardwareId = myHardwareId,
-                        myPublicId = myPublicId,
+                    "settings" -> SettingsScreen(
                         onBack = { currentTab = "chats" }
                     )
                     "activity" -> Box(
