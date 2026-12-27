@@ -19,14 +19,19 @@ import androidx.compose.ui.unit.sp
 fun AdvancedSettingsScreen(
     myHardwareId: String,
     myPublicId: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onThemeClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    onPrivacyClick: () -> Unit = {},
+    onDevicesClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {}
 ) {
     val theme = ThemeManager.currentTheme
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07030F))
+            .background(theme.background)
             .padding(16.dp)
     ) {
         Row(
@@ -63,124 +68,67 @@ fun AdvancedSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .clickable { }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "🎨  Тема оформления",
-                    color = Color(0xFFF5F1FF),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = theme.accentLight,
-                    fontSize = 22.sp
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .clickable { }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "🔔  Уведомления",
-                    color = Color(0xFFF5F1FF),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = theme.accentLight,
-                    fontSize = 22.sp
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .clickable { }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "🔒  Конфиденциальность",
-                    color = Color(0xFFF5F1FF),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = theme.accentLight,
-                    fontSize = 22.sp
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .clickable { }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "📱  Устройства",
-                    color = Color(0xFFF5F1FF),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = theme.accentLight,
-                    fontSize = 22.sp
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .clickable { }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "ℹ️  О приложении",
-                    color = Color(0xFFF5F1FF),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = theme.accentLight,
-                    fontSize = 22.sp
-                )
-            }
+            SettingsRow(
+                emoji = "🎨",
+                title = "Тема оформления",
+                onClick = onThemeClick
+            )
+            SettingsRow(
+                emoji = "🔔",
+                title = "Уведомления",
+                onClick = onNotificationsClick
+            )
+            SettingsRow(
+                emoji = "🔒",
+                title = "Конфиденциальность",
+                onClick = onPrivacyClick
+            )
+            SettingsRow(
+                emoji = "📱",
+                title = "Устройства",
+                onClick = onDevicesClick
+            )
+            SettingsRow(
+                emoji = "ℹ️",
+                title = "О приложении",
+                onClick = onAboutClick
+            )
         }
 
         Spacer(Modifier.height(18.dp))
 
         AppIconPickerSection()
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    emoji: String,
+    title: String,
+    onClick: () -> Unit
+) {
+    val theme = ThemeManager.currentTheme
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(theme.panel)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "$emoji  $title",
+            color = Color(0xFFF5F1FF),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "›",
+            color = theme.accentLight,
+            fontSize = 22.sp
+        )
     }
 }
