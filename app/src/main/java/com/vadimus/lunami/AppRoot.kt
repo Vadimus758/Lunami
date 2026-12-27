@@ -1,7 +1,7 @@
+
 package com.vadimus.lunami
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,23 +61,29 @@ private fun MainAppContent() {
         BackHandler(enabled = showRecoveryInput) {
             showRecoveryInput = false
         }
-        if (showRecoveryInput) {
-            RecoveryKeyInputScreen(
-                onBack = { showRecoveryInput = false },
-                onRecovered = { id ->
-                    deviceAuth.saveId(id)
-                    storedId = id
-                }
-            )
-        } else {
-            AuthScreen(
-                onAnonymousLogin = {
-                    val id = deviceAuth.generateHardwareId()
-                    deviceAuth.saveId(id)
-                    storedId = id
-                },
-                onRecovery = { showRecoveryInput = true }
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(theme.background)
+        ) {
+            if (showRecoveryInput) {
+                RecoveryKeyInputScreen(
+                    onBack = { showRecoveryInput = false },
+                    onRecovered = { id ->
+                        deviceAuth.saveId(id)
+                        storedId = id
+                    }
+                )
+            } else {
+                AuthScreen(
+                    onAnonymousLogin = {
+                        val id = deviceAuth.generateHardwareId()
+                        deviceAuth.saveId(id)
+                        storedId = id
+                    },
+                    onRecovery = { showRecoveryInput = true }
+                )
+            }
         }
         return
     }
@@ -102,11 +108,9 @@ private fun MainAppContent() {
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
-    var showThemeScreen by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
         when {
-            showThemeScreen -> showThemeScreen = false
             showRecoveryKey -> showRecoveryKey = false
             showCreateSheet -> showCreateSheet = false
             activeChatId != null -> activeChatId = null
@@ -256,17 +260,16 @@ private fun MainAppContent() {
     }
 
     if (showRecoveryKey) {
-        RecoveryKeyDisplayScreen(
-            key = recoveryKey,
-            onDone = { showRecoveryKey = false }
-        )
-        return
-    }
-
-    if (showThemeScreen) {
-        ThemeSelectionScreen(
-            onBack = { showThemeScreen = false }
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(theme.background)
+        ) {
+            RecoveryKeyDisplayScreen(
+                key = recoveryKey,
+                onDone = { showRecoveryKey = false }
+            )
+        }
         return
     }
 
@@ -349,7 +352,13 @@ private fun MainAppContent() {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text("Lunveil", fontWeight = FontWeight.Bold, color = Color.White) },
+                        title = {
+                            Text(
+                                "Lunveil",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Default.Menu, "Меню", tint = Color.White)
@@ -406,25 +415,13 @@ private fun MainAppContent() {
                                 myRealName = r
                                 myBio = b
                             },
-                            onAvatarUpdated = { url -> myAvatarUrl = url }
+                            onAvatarUpdated = { url -> myAvatarUrl = url },
+                            onOpenSettings = { currentTab = "settings" }
                         )
                         "settings" -> AdvancedSettingsScreen(
                             myHardwareId = myHardwareId,
                             myPublicId = myPublicId,
-                            onBack = { currentTab = "chats" },
-                            onThemeClick = { showThemeScreen = true },
-                            onNotificationsClick = {
-                                Toast.makeText(context, "Уведомления", Toast.LENGTH_SHORT).show()
-                            },
-                            onPrivacyClick = {
-                                Toast.makeText(context, "Конфиденциальность", Toast.LENGTH_SHORT).show()
-                            },
-                            onDevicesClick = {
-                                Toast.makeText(context, "Устройства", Toast.LENGTH_SHORT).show()
-                            },
-                            onAboutClick = {
-                                Toast.makeText(context, "Lunveil 1.0.0", Toast.LENGTH_SHORT).show()
-                            }
+                            onBack = { currentTab = "chats" }
                         )
                         "activity" -> Box(
                             modifier = Modifier.fillMaxSize(),
