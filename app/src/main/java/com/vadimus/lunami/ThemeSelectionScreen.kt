@@ -52,23 +52,18 @@ fun ThemeSelectionScreen(
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "←",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("←", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.size(12.dp))
             Text(
-                text = "Тема оформления",
+                text = "Оформление и иконка",
                 color = Color(0xFFF5F1FF),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
@@ -77,58 +72,60 @@ fun ThemeSelectionScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Выбери цветовую схему. Цвет иконки приложения настраивается отдельно в разделе «Настройки».",
-                color = Color(0xFF9E95B8),
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                text = "Тема интерфейса",
+                color = Color(0xFFF5F1FF),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Цвет интерфейса приложения",
+                color = Color(0xFF9E95B8),
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(12.dp))
 
-            ThemeManager.presets.forEach { preset ->
-                val isSelected = preset.id == theme.id
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(theme.panel)
-                        .border(
-                            width = if (isSelected) 1.8.dp else 1.dp,
-                            color = if (isSelected) preset.accent else theme.accent.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                        .clickable {
-                            ThemeManager.applyTheme(context, preset.id)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                ThemeManager.presets.forEach { preset ->
+                    val isSelected = preset.id == theme.id
+                    Row(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(preset.accent)
-                    )
-                    Spacer(Modifier.size(12.dp))
-                    Text(
-                        text = preset.title,
-                        color = Color(0xFFF5F1FF),
-                        fontSize = 15.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (isSelected) {
-                        Text(
-                            text = "✓",
-                            color = preset.accentLight,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(theme.panel)
+                            .border(
+                                width = if (isSelected) 1.6.dp else 1.dp,
+                                color = if (isSelected) preset.accent else theme.accent.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable { ThemeManager.applyTheme(context, preset.id) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(preset.accent)
                         )
+                        Spacer(Modifier.size(12.dp))
+                        Text(
+                            text = preset.title,
+                            color = Color(0xFFF5F1FF),
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (isSelected) {
+                            Text("✓", color = preset.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
+            AppIconPickerSection()
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
