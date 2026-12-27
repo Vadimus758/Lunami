@@ -9,7 +9,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ThemeManager.init(this)
         setContent {
-            AppRoot()
+            MainApp()
         }
     }
 }
