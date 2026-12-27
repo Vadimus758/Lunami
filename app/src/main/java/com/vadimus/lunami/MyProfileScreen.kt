@@ -40,7 +40,7 @@ fun MyProfileScreen(
     myAvatarUrl: String,
     onSave: (String, String, String) -> Unit,
     onAvatarUpdated: (String) -> Unit,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
@@ -59,10 +59,6 @@ fun MyProfileScreen(
     var isUploading by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
-
-    val soon: () -> Unit = {
-        Toast.makeText(context, "Раздел в разработке", Toast.LENGTH_SHORT).show()
-    }
 
     DisposableEffect(myHardwareId) {
         val reg = db.collection("users").document(myHardwareId)
@@ -222,35 +218,35 @@ fun MyProfileScreen(
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Settings) },
             title = "Настройки",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("main") }
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Notifications) },
             title = "Уведомления",
             subtitle = "Звуки, вибрация, уведомления",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("notifications") }
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Lock) },
             title = "Конфиденциальность",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("privacy") }
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Lock) },
             title = "Безопасность",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("recovery") }
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.List) },
             title = "Устройства",
             subtitle = "Управление сессиями",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("devices") }
         )
         ProfileMenuItem(
             leading = { ProfileMenuIcon(Icons.Default.Info) },
             title = "О приложении",
             subtitle = "Версия 1.0.0",
-            onClick = onOpenSettings
+            onClick = { onOpenSettings("about") }
         )
     }
 }
