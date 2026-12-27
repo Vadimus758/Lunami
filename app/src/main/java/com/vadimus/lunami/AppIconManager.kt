@@ -2,6 +2,7 @@ package com.vadimus.lunami
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 
@@ -37,8 +38,7 @@ object AppIconManager {
     }
 
     fun applyThemeIcon(context: Context, themeId: String) {
-        // Заглушка, чтобы старый код из ThemeManager компилировался.
-        // Иконка теперь меняется отдельно через applyIcon().
+        // Заглушка для совместимости
     }
 
     fun applyIcon(context: Context, iconId: String) {
@@ -73,6 +73,12 @@ object AppIconManager {
 
             prefs.edit().putString(KEY_ICON_ID, targetOption.id).apply()
             Log.d(TAG, "Icon switched to ${targetOption.alias}")
+
+            val launchIntent = pm.getLaunchIntentForPackage(pkg)
+            launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            if (launchIntent != null) {
+                context.startActivity(launchIntent)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to switch icon", e)
         }
