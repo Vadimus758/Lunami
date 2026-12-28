@@ -50,14 +50,14 @@ fun AppIconPickerSection() {
     ) {
         Text(
             text = "Иконка приложения",
-            color = Color(0xFFF5F1FF),
+            color = theme.textPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Выбери цвет иконки отдельно от темы оформления",
-            color = Color(0xFF9E95B8),
+            color = theme.textSecondary,
             fontSize = 12.sp
         )
         Spacer(Modifier.height(12.dp))
@@ -70,17 +70,17 @@ fun AppIconPickerSection() {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(
-                            if (isSelected) theme.accent.copy(alpha = 0.20f)
+                            if (isSelected) theme.accent.copy(alpha = 0.18f)
                             else theme.raised.copy(alpha = 0.5f)
                         )
                         .border(
                             width = if (isSelected) 1.6.dp else 1.dp,
-                            color = if (isSelected) theme.accentLight
+                            color = if (isSelected) theme.accent
                             else theme.accent.copy(alpha = 0.15f),
                             shape = RoundedCornerShape(16.dp)
                         )
                         .clickable {
-                            AppIconManager.applyIcon(context, option.id)
+                            AppIconManager.requestIcon(context, option.id)
                             selectedId = option.id
                             Toast.makeText(context, "Иконка: ${option.title}", Toast.LENGTH_SHORT).show()
                         }
@@ -98,7 +98,7 @@ fun AppIconPickerSection() {
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = option.title,
-                        color = if (isSelected) Color.White else Color(0xFFCFC7E6),
+                        color = if (isSelected) theme.textPrimary else theme.textSecondary,
                         fontSize = 14.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f)
@@ -108,7 +108,7 @@ fun AppIconPickerSection() {
                             .size(22.dp)
                             .clip(CircleShape)
                             .background(if (isSelected) theme.accent else Color.Transparent)
-                            .border(1.5.dp, theme.accentLight.copy(alpha = 0.7f), CircleShape),
+                            .border(1.5.dp, theme.accent.copy(alpha = 0.7f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (isSelected) {
