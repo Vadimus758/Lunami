@@ -30,7 +30,7 @@ data class InfoMessage(
 )
 
 @Composable
-fun SectionTitle(text: String) {
+fun ChatSectionTitle(text: String) {
     val theme = ThemeManager.currentTheme
     Text(text, color = theme.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
 }
