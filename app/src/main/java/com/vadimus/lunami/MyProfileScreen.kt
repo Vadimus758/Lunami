@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +141,10 @@ fun MyProfileScreen(
     fun setStatus(mode: String) {
         statusMode = mode
         db.collection("users").document(myHardwareId)
-            .set(mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")), SetOptions.merge())
+            .set(
+                mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")),
+                SetOptions.merge()
+            )
     }
 
     val myStatusText = when (statusMode) {
@@ -164,7 +169,12 @@ fun MyProfileScreen(
                     Spacer(Modifier.height(8.dp))
                     MoonQrCode(text = myPublicId)
                     Spacer(Modifier.height(8.dp))
-                    Text(myPublicId, color = theme.accentLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        myPublicId,
+                        color = theme.accentLight,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             confirmButton = {
@@ -184,7 +194,10 @@ fun MyProfileScreen(
             onDismiss = { showEditDialog = false },
             onSave = { real, nick, bio ->
                 db.collection("users").document(myHardwareId)
-                    .set(mapOf("realName" to real, "nickname" to nick, "bio" to bio), SetOptions.merge())
+                    .set(
+                        mapOf("realName" to real, "nickname" to nick, "bio" to bio),
+                        SetOptions.merge()
+                    )
                     .addOnSuccessListener {
                         onSave(nick, real, bio)
                         showEditDialog = false
@@ -251,7 +264,12 @@ fun MyProfileScreen(
             Text(displayName, color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(6.dp))
             IconButton(onClick = { showEditDialog = true }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Edit, "Редактировать", tint = theme.accentLight, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Default.Edit,
+                    "Редактировать",
+                    tint = theme.accentLight,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
 
@@ -313,7 +331,7 @@ fun MyProfileScreen(
 }
 
 @Composable
-private fun StatusModeChip(
+private fun RowScope.StatusModeChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
@@ -323,7 +341,10 @@ private fun StatusModeChip(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) theme.accent.copy(alpha = 0.18f) else theme.raised.copy(alpha = 0.5f))
+            .background(
+                if (selected) theme.accent.copy(alpha = 0.18f)
+                else theme.raised.copy(alpha = 0.5f)
+            )
             .border(
                 1.dp,
                 if (selected) theme.accent else theme.accent.copy(alpha = 0.15f),
