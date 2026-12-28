@@ -2,7 +2,6 @@ package com.vadimus.lunami
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 
@@ -16,7 +15,10 @@ data class AppIconOption(
 object AppIconManager {
     private const val TAG = "AppIconManager"
     private const val PREFS = "lunami_icon_prefs"
-    private const val KEY_ICON_ID = "selected_icon_id"
+    private const val KEY_SELECTED = "selected_icon_id"
+    private const val KEY_APPLIED = "applied_icon_id"
+    private const val KEY_PENDING = "pending_icon_id"
+    private const val KEY_SYNC = "sync_with_theme"
 
     val options: List<AppIconOption> = listOf(
         AppIconOption("violet", "Фиолетовая", R.drawable.ic_icon_violet, "LauncherViolet"),
@@ -27,41 +29,73 @@ object AppIconManager {
         AppIconOption("orange", "Оранжевая", R.drawable.ic_icon_orange, "LauncherOrange"),
         AppIconOption("red", "Красная", R.drawable.ic_icon_red, "LauncherRed"),
         AppIconOption("pink", "Розовая", R.drawable.ic_icon_pink, "LauncherPink"),
-        AppIconOption("mono", "Чёрно-белая", R.drawable.ic_icon_mono, "LauncherMono")
+        AppIconOption("mono", "Чёрно-белая", R.drawable.ic_icon_mono, "LauncherMono"),
+        AppIconOption("white", "Белая", R.drawable.ic_icon_white, "LauncherWhite")
     )
 
     private val allAliases = options.map { it.alias }
 
     fun getSavedIconId(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_ICON_ID, "violet") ?: "violet"
+        return prefs.getString(KEY_SELECTED, "violet") ?: "violet"
+    }
+
+    fun isSyncWithTheme(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_SYNC, false)
+    }
+
+    fun setSyncWithTheme(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_SYNC, enabled).apply()
+        if (enabled) {
+            val themeId = ThemeManager.currentTheme.id
+            if (options.any { it.id == themeId }) {
+                requestIcon(context, themeId)
+            }
+        }
     }
 
     fun applyThemeIcon(context: Context, themeId: String) {
-        // Заглушка для совместимости
+        if (!isSyncWithTheme(context)) return
+        if (options.any { it.id == themeId }) {
+            requestIcon(context, themeId)
+        }
     }
 
     fun applyIcon(context: Context, iconId: String) {
-        val targetOption = options.firstOrNull { it.id == iconId } ?: options.first()
+        requestIcon(context, iconId)
+    }
+
+    fun requestIcon(context: Context, iconId: String) {
+        val option = options.firstOrNull { it.id == iconId } ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val currentId = prefs.getString(KEY_ICON_ID, "violet")
-        val currentAlias = options.firstOrNull { it.id == currentId }?.alias ?: "LauncherViolet"
+        prefs.edit()
+            .putString(KEY_SELECTED, option.id)
+            .putString(KEY_PENDING, option.id)
+            .apply()
+    }
 
-        if (currentAlias == targetOption.alias) return
-
+    fun commitPendingIcon(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val pendingId = prefs.getString(KEY_PENDING, null) ?: return
+        val appliedId = prefs.getString(KEY_APPLIED, "violet")
+        if (pendingId == appliedId) {
+            prefs.edit().remove(KEY_PENDING).apply()
+            return
+        }
+        val option = options.firstOrNull { it.id == pendingId } ?: return
         val pm = context.packageManager
         val pkg = context.packageName
-
         try {
-            val targetComp = ComponentName(pkg, "$pkg.${targetOption.alias}")
+            val targetComp = ComponentName(pkg, "$pkg.${option.alias}")
             pm.setComponentEnabledSetting(
                 targetComp,
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP
             )
-
             allAliases.forEach { alias ->
-                if (alias != targetOption.alias) {
+                if (alias != option.alias) {
                     val comp = ComponentName(pkg, "$pkg.$alias")
                     pm.setComponentEnabledSetting(
                         comp,
@@ -70,17 +104,13 @@ object AppIconManager {
                     )
                 }
             }
-
-            prefs.edit().putString(KEY_ICON_ID, targetOption.id).apply()
-            Log.d(TAG, "Icon switched to ${targetOption.alias}")
-
-            val launchIntent = pm.getLaunchIntentForPackage(pkg)
-            launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            if (launchIntent != null) {
-                context.startActivity(launchIntent)
-            }
+            prefs.edit()
+                .putString(KEY_APPLIED, option.id)
+                .remove(KEY_PENDING)
+                .apply()
+            Log.d(TAG, "Applied icon ${option.alias}")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to switch icon", e)
+            Log.e(TAG, "Failed to apply icon", e)
         }
     }
 }
