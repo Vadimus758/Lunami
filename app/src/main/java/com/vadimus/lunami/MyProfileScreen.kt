@@ -7,24 +7,53 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.delay
@@ -46,15 +75,16 @@ fun MyProfileScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val scope = rememberCoroutineScope()
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val theme = ThemeManager.currentTheme
 
     var avatarUrl by remember { mutableStateOf(myAvatarUrl) }
     LaunchedEffect(myAvatarUrl) {
         if (myAvatarUrl.isNotBlank()) avatarUrl = myAvatarUrl
     }
 
-    var isInvisible by remember { mutableStateOf(false) }
     var isOnline by remember { mutableStateOf(false) }
     var lastSeen by remember { mutableStateOf(0L) }
+    var statusMode by remember { mutableStateOf("online") }
     var tick by remember { mutableStateOf(0) }
     var isUploading by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
@@ -64,11 +94,12 @@ fun MyProfileScreen(
         val reg = db.collection("users").document(myHardwareId)
             .addSnapshotListener { doc, error ->
                 if (error == null && doc != null && doc.exists()) {
-                    isInvisible = doc.getBoolean("isInvisible") ?: false
                     isOnline = doc.getBoolean("isOnline") ?: false
                     lastSeen = readLong(doc.get("lastSeen"))
                     val savedAvatar = doc.getString("avatarUrl") ?: ""
                     if (savedAvatar.isNotBlank()) avatarUrl = savedAvatar
+                    val mode = doc.getString("statusMode")
+                    statusMode = mode ?: if (doc.getBoolean("isInvisible") == true) "hidden" else "online"
                 }
             }
         onDispose { reg.remove() }
@@ -105,33 +136,43 @@ fun MyProfileScreen(
         }
     }
 
-    val statusText = remember(isInvisible, isOnline, lastSeen, tick) {
-        getStatusText(isInvisible, lastSeen, isOnline)
+    fun setStatus(mode: String) {
+        statusMode = mode
+        db.collection("users").document(myHardwareId)
+            .set(mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")), SetOptions.merge())
     }
-    val dotColor = when {
-        isInvisible -> VioletColor
-        statusText == "В сети" -> Color(0xFF43DD91)
-        else -> Color.Gray
+
+    val myStatusText = when (statusMode) {
+        "hidden" -> "Скрыто"
+        "recent" -> "Недавно"
+        else -> if (isOnline) "В сети" else getStatusText(false, lastSeen, false)
     }
+    val myDotColor = when (statusMode) {
+        "hidden", "recent" -> theme.textSecondary
+        else -> if (isOnline) Color(0xFF43DD91) else theme.textSecondary
+    }
+
     val displayName = myRealName.ifBlank { myNickname }
 
     if (showQrCode) {
         AlertDialog(
             onDismissRequest = { showQrCode = false },
-            title = { Text("Мой QR-код", color = Color.White) },
+            title = { Text("Мой QR-код", color = theme.textPrimary) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Покажите этот код другу", color = Color.Gray, fontSize = 12.sp)
+                    Text("Покажите этот код другу", color = theme.textSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
                     MoonQrCode(text = myPublicId)
                     Spacer(Modifier.height(8.dp))
-                    Text(myPublicId, color = VioletColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(myPublicId, color = theme.accentLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showQrCode = false }) { Text("Закрыть", color = VioletColor) }
+                TextButton(onClick = { showQrCode = false }) {
+                    Text("Закрыть", color = theme.accentLight)
+                }
             },
-            containerColor = Panel
+            containerColor = theme.panel
         )
     }
 
@@ -143,10 +184,7 @@ fun MyProfileScreen(
             onDismiss = { showEditDialog = false },
             onSave = { real, nick, bio ->
                 db.collection("users").document(myHardwareId)
-                    .set(
-                        mapOf("realName" to real, "nickname" to nick, "bio" to bio),
-                        SetOptions.merge()
-                    )
+                    .set(mapOf("realName" to real, "nickname" to nick, "bio" to bio), SetOptions.merge())
                     .addOnSuccessListener {
                         onSave(nick, real, bio)
                         showEditDialog = false
@@ -163,32 +201,82 @@ fun MyProfileScreen(
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp)
     ) {
-        Spacer(Modifier.height(4.dp))
-        ProfileCoverHeader(
-            avatarUrl = avatarUrl,
-            isUploading = isUploading,
-            onAvatarClick = { pickImageLauncher.launch("image/*") }
-        )
+        Spacer(Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(CircleShape)
+                    .background(theme.raised)
+                    .border(2.dp, theme.accent, CircleShape)
+                    .clickable { pickImageLauncher.launch("image/*") },
+                contentAlignment = Alignment.Center
+            ) {
+                if (avatarUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = "Аватар",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Аватар",
+                        tint = theme.accentLight,
+                        modifier = Modifier.size(46.dp)
+                    )
+                }
+                if (isUploading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = theme.accent,
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(displayName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(8.dp))
+            Text(displayName, color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(6.dp))
             IconButton(onClick = { showEditDialog = true }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Edit, "Редактировать", tint = Lilac, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Edit, "Редактировать", tint = theme.accentLight, modifier = Modifier.size(18.dp))
             }
         }
 
         Spacer(Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            ProfileStatusPill(statusText = statusText, dotColor = dotColor)
+            ProfileStatusPill(statusText = myStatusText, dotColor = myDotColor)
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatusModeChip("В сети", statusMode == "online") { setStatus("online") }
+            StatusModeChip("Недавно", statusMode == "recent") { setStatus("recent") }
+            StatusModeChip("Скрыто", statusMode == "hidden") { setStatus("hidden") }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        ProfilePhotosCard(
+            avatarUrl = avatarUrl,
+            onPick = { pickImageLauncher.launch("image/*") }
+        )
+
+        Spacer(Modifier.height(10.dp))
         ProfileIdCard(publicId = myPublicId) {
             clipboard.setPrimaryClip(ClipData.newPlainText("Lunveil ID", myPublicId))
             Toast.makeText(context, "ID скопирован", Toast.LENGTH_SHORT).show()
@@ -198,55 +286,58 @@ fun MyProfileScreen(
         ProfileBioCard(bio = myBio) { showEditDialog = true }
 
         Spacer(Modifier.height(16.dp))
-        InvisibleSwitchCard(checked = isInvisible) { checked ->
-            isInvisible = checked
-            db.collection("users").document(myHardwareId).update("isInvisible", checked)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = { showQrCode = true },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, theme.accent.copy(alpha = 0.3f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+            ) {
+                Text("QR-код")
+            }
+            OutlinedButton(
+                onClick = { onOpenSettings("main") },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, theme.accent.copy(alpha = 0.3f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+            ) {
+                Text("Настройки")
+            }
         }
+    }
+}
 
-        Spacer(Modifier.height(8.dp))
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Edit) },
-            title = "Редактировать профиль",
-            onClick = { showEditDialog = true }
-        )
-        ProfileMenuItem(
-            leading = { LunveilQrIcon(modifier = Modifier.size(24.dp), color = VioletColor) },
-            title = "QR-код",
-            subtitle = "Поделиться профилем",
-            onClick = { showQrCode = true }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Settings) },
-            title = "Настройки",
-            onClick = { onOpenSettings("main") }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Notifications) },
-            title = "Уведомления",
-            subtitle = "Звуки, вибрация, уведомления",
-            onClick = { onOpenSettings("notifications") }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Lock) },
-            title = "Конфиденциальность",
-            onClick = { onOpenSettings("privacy") }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Lock) },
-            title = "Безопасность",
-            onClick = { onOpenSettings("recovery") }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.List) },
-            title = "Устройства",
-            subtitle = "Управление сессиями",
-            onClick = { onOpenSettings("devices") }
-        )
-        ProfileMenuItem(
-            leading = { ProfileMenuIcon(Icons.Default.Info) },
-            title = "О приложении",
-            subtitle = "Версия 1.0.0",
-            onClick = { onOpenSettings("about") }
+@Composable
+private fun StatusModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val theme = ThemeManager.currentTheme
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) theme.accent.copy(alpha = 0.18f) else theme.raised.copy(alpha = 0.5f))
+            .border(
+                1.dp,
+                if (selected) theme.accent else theme.accent.copy(alpha = 0.15f),
+                RoundedCornerShape(14.dp)
+            )
+            .clickable { onClick() }
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (selected) theme.textPrimary else theme.textSecondary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }
 }
