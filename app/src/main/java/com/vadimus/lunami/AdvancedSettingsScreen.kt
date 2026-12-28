@@ -8,16 +8,29 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,13 +78,9 @@ fun SettingsHeader(title: String, onBack: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(42.dp).clip(CircleShape)
-                .background(theme.raised).clickable { onBack() },
-            contentAlignment = Alignment.Center
-        ) { Text("←", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        LunveilBackButton(onClick = onBack)
         Spacer(Modifier.size(12.dp))
-        Text(title, color = Color(0xFFF5F1FF), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -87,8 +96,11 @@ fun SettingsMainScreen(
 ) {
     val theme = ThemeManager.currentTheme
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Настройки", onBack)
         Spacer(Modifier.height(18.dp))
@@ -108,14 +120,22 @@ fun SettingsMainScreen(
 fun SettingsRow(emoji: String, title: String, onClick: () -> Unit) {
     val theme = ThemeManager.currentTheme
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
             .background(theme.panel)
             .border(1.dp, theme.accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-            .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 13.dp),
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("$emoji  $title", color = Color(0xFFF5F1FF), fontSize = 15.sp,
-            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text(
+            text = "$emoji  $title",
+            color = theme.textPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
         Text("›", color = theme.accentLight, fontSize = 22.sp)
     }
 }
@@ -139,14 +159,18 @@ fun RecoverySettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: 
 
     if (showKeyScreen && generatedKey.isNotBlank()) {
         RecoveryKeyDisplayScreen(key = generatedKey, onDone = {
-            showKeyScreen = false; generatedKey = ""
+            showKeyScreen = false
+            generatedKey = ""
         })
         return
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Ключ восстановления", onBack)
         Spacer(Modifier.height(18.dp))
@@ -156,12 +180,16 @@ fun RecoverySettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: 
                 false -> "Ключ восстановления ещё не создан."
                 null -> "Проверка ключа..."
             },
-            color = Color(0xFFF5F1FF), fontSize = 14.sp, lineHeight = 20.sp
+            color = theme.textPrimary,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
         )
         Spacer(Modifier.height(10.dp))
         Text(
             text = "Если вы потеряли ключ или хотите заменить его, создайте новый. Старый ключ перестанет действовать.",
-            color = Color(0xFF9E95B8), fontSize = 13.sp, lineHeight = 18.sp
+            color = theme.textSecondary,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
         )
         Spacer(Modifier.height(18.dp))
         Button(
@@ -173,7 +201,10 @@ fun RecoverySettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: 
                     db.collection("users").document(myHardwareId)
                         .set(mapOf("recoveryHash" to hash), SetOptions.merge())
                         .addOnSuccessListener {
-                            generatedKey = key; showKeyScreen = true; hasKey = true; loading = false
+                            generatedKey = key
+                            showKeyScreen = true
+                            hasKey = true
+                            loading = false
                         }
                         .addOnFailureListener {
                             Toast.makeText(context, "Ошибка: ${it.message}", Toast.LENGTH_LONG).show()
@@ -191,23 +222,27 @@ fun RecoverySettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: 
             } else {
                 Text(
                     text = if (hasKey == true) "Создать новый ключ" else "Создать ключ восстановления",
-                    color = Color.White, fontWeight = FontWeight.Bold
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
                 .background(theme.panel)
                 .border(1.dp, theme.accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
                 .clickable {
                     clipboard.setPrimaryClip(ClipData.newPlainText("Lunveil ID", myPublicId))
                     Toast.makeText(context, "ID скопирован", Toast.LENGTH_SHORT).show()
-                }.padding(14.dp),
+                }
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Мой публичный ID", color = Color(0xFF9E95B8), fontSize = 12.sp)
+                Text("Мой публичный ID", color = theme.textSecondary, fontSize = 12.sp)
                 Spacer(Modifier.height(2.dp))
                 Text(myPublicId, color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
