@@ -3,56 +3,98 @@ package com.vadimus.lunami
 import android.content.Context
 
 object SettingsPrefs {
-    private const val PREFS_NAME = "lunveil_settings"
-    private const val KEY_SOUND = "sound_enabled"
-    private const val KEY_VIBRATION = "vibration_enabled"
-    private const val KEY_SHOW_STATUS = "show_status"
-    private const val KEY_DARK_THEME = "dark_theme"
-    private const val KEY_THEME_ID = "theme_id"
-    private const val KEY_VOLUME = "notification_volume"
+    private const val PREFS = "lunami_settings_prefs"
 
-    private fun prefs(context: Context) =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isSoundEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SOUND, true)
+    // Уведомления
+    var notificationsEnabled: Boolean
+        get() = prefs(null).getBoolean("notif_enabled", true)
+        set(value) {}
 
-    fun setSoundEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SOUND, enabled).apply()
+    fun getBool(context: Context, key: String, def: Boolean): Boolean =
+        prefs(context).getBoolean(key, def)
+
+    fun setBool(context: Context, key: String, value: Boolean) {
+        prefs(context).edit().putBoolean(key, value).apply()
     }
 
-    fun isVibrationEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_VIBRATION, true)
+    fun getString(context: Context, key: String, def: String): String =
+        prefs(context).getString(key, def) ?: def
 
-    fun setVibrationEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_VIBRATION, enabled).apply()
+    fun setString(context: Context, key: String, value: String) {
+        prefs(context).edit().putString(key, value).apply()
     }
 
-    fun isShowStatusEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SHOW_STATUS, true)
+    // Блокировка PIN / биометрия
+    fun isPinEnabled(context: Context) = getBool(context, "pin_enabled", false)
+    fun setPinEnabled(context: Context, v: Boolean) = setBool(context, "pin_enabled", v)
+    fun getPinCode(context: Context) = getString(context, "pin_code", "")
+    fun setPinCode(context: Context, code: String) = setString(context, "pin_code", code)
 
-    fun setShowStatusEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SHOW_STATUS, enabled).apply()
+    fun isBiometricEnabled(context: Context) = getBool(context, "biometric_enabled", false)
+    fun setBiometricEnabled(context: Context, v: Boolean) = setBool(context, "biometric_enabled", v)
+
+    fun getAutoLockMinutes(context: Context) = getString(context, "auto_lock_minutes", "1")
+    fun setAutoLockMinutes(context: Context, v: String) = setString(context, "auto_lock_minutes", v)
+
+    // Приватность и чаты
+    fun hideNotificationContent(context: Context) = getBool(context, "hide_notif_content", false)
+    fun readReceipts(context: Context) = getBool(context, "read_receipts", true)
+    fun typingIndicator(context: Context) = getBool(context, "typing_indicator", true)
+    fun disappearingDefaultSeconds(context: Context) = getString(context, "disappearing_seconds", "0")
+    fun preventGallerySave(context: Context) = getBool(context, "prevent_gallery_save", false)
+    fun autoPlayGif(context: Context) = getBool(context, "autoplay_gif", true)
+    fun swipeToReply(context: Context) = getBool(context, "swipe_reply", true)
+    fun forwardIncludeMedia(context: Context) = getBool(context, "forward_include_media", true)
+    fun highContrast(context: Context) = getBool(context, "high_contrast", false)
+    fun fontScale(context: Context) = getString(context, "font_scale", "100")
+
+    // Заблокированные пользователи
+    fun getBlockedUsers(context: Context): Set<String> =
+        prefs(context).getStringSet("blocked_users", emptySet()) ?: emptySet()
+
+    fun blockUser(context: Context, id: String) {
+        val set = getBlockedUsers(context).toMutableSet()
+        set.add(id)
+        prefs(context).edit().putStringSet("blocked_users", set).apply()
     }
 
-    fun isDarkThemeEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_DARK_THEME, true)
-
-    fun setDarkThemeEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_DARK_THEME, enabled).apply()
+    fun unblockUser(context: Context, id: String) {
+        val set = getBlockedUsers(context).toMutableSet()
+        set.remove(id)
+        prefs(context).edit().putStringSet("blocked_users", set).apply()
     }
 
-    fun getThemeId(context: Context): String =
-        prefs(context).getString(KEY_THEME_ID, "violet") ?: "violet"
+    // Закреплённые и архивные чаты
+    fun getPinnedChats(context: Context): Set<String> =
+        prefs(context).getStringSet("pinned_chats", emptySet()) ?: emptySet()
 
-    fun setThemeId(context: Context, id: String) {
-        prefs(context).edit().putString(KEY_THEME_ID, id).apply()
+    fun togglePinnedChat(context: Context, chatId: String) {
+        val set = getPinnedChats(context).toMutableSet()
+        if (!set.add(chatId)) set.remove(chatId)
+        prefs(context).edit().putStringSet("pinned_chats", set).apply()
     }
 
-    fun getNotificationVolume(context: Context): Float =
-        prefs(context).getFloat(KEY_VOLUME, 1f)
+    fun getArchivedChats(context: Context): Set<String> =
+        prefs(context).getStringSet("archived_chats", emptySet()) ?: emptySet()
 
-    fun setNotificationVolume(context: Context, value: Float) {
-        prefs(context).edit().putFloat(KEY_VOLUME, value).apply()
+    fun toggleArchivedChat(context: Context, chatId: String) {
+        val set = getArchivedChats(context).toMutableSet()
+        if (!set.add(chatId)) set.remove(chatId)
+        prefs(context).edit().putStringSet("archived_chats", set).apply()
+    }
+
+    fun markLockedNow(context: Context) {
+        setString(context, "locked_at_ms", System.currentTimeMillis().toString())
+    }
+
+    fun isLockRequiredNow(context: Context): Boolean {
+        if (!isPinEnabled(context) && !isBiometricEnabled(context)) return false
+        val minutes = getAutoLockMinutes(context).toIntOrNull() ?: 1
+        val lockedAt = getString(context, "locked_at_ms", "0").toLongOrNull() ?: 0L
+        if (lockedAt == 0L) return true
+        return System.currentTimeMillis() - lockedAt >= minutes * 60_000L
     }
 }
