@@ -22,19 +22,15 @@ object SettingsPrefs {
         prefs(context).edit().putString(key, value).apply()
     }
 
-    // Блокировка PIN / биометрия
     fun isPinEnabled(context: Context) = getBool(context, "pin_enabled", false)
     fun setPinEnabled(context: Context, v: Boolean) = setBool(context, "pin_enabled", v)
     fun getPinCode(context: Context) = getString(context, "pin_code", "")
     fun setPinCode(context: Context, code: String) = setString(context, "pin_code", code)
-
     fun isBiometricEnabled(context: Context) = getBool(context, "biometric_enabled", false)
     fun setBiometricEnabled(context: Context, v: Boolean) = setBool(context, "biometric_enabled", v)
-
     fun getAutoLockMinutes(context: Context) = getString(context, "auto_lock_minutes", "1")
     fun setAutoLockMinutes(context: Context, v: String) = setString(context, "auto_lock_minutes", v)
 
-    // Приватность и чаты
     fun hideNotificationContent(context: Context) = getBool(context, "hide_notif_content", false)
     fun readReceipts(context: Context) = getBool(context, "read_receipts", true)
     fun typingIndicator(context: Context) = getBool(context, "typing_indicator", true)
@@ -46,7 +42,6 @@ object SettingsPrefs {
     fun highContrast(context: Context) = getBool(context, "high_contrast", false)
     fun fontScale(context: Context) = getString(context, "font_scale", "100")
 
-    // Заблокированные пользователи
     fun getBlockedUsers(context: Context): Set<String> =
         prefs(context).getStringSet("blocked_users", emptySet()) ?: emptySet()
 
@@ -62,7 +57,6 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("blocked_users", set).apply()
     }
 
-    // Закреплённые и архивные чаты
     fun getPinnedChats(context: Context): Set<String> =
         prefs(context).getStringSet("pinned_chats", emptySet()) ?: emptySet()
 
@@ -79,6 +73,15 @@ object SettingsPrefs {
         val set = getArchivedChats(context).toMutableSet()
         if (!set.add(chatId)) set.remove(chatId)
         prefs(context).edit().putStringSet("archived_chats", set).apply()
+    }
+
+    fun getFavorites(context: Context, chatId: String): Set<String> =
+        prefs(context).getStringSet("fav_$chatId", emptySet()) ?: emptySet()
+
+    fun toggleFavorite(context: Context, chatId: String, msgId: String) {
+        val set = getFavorites(context, chatId).toMutableSet()
+        if (!set.add(msgId)) set.remove(msgId)
+        prefs(context).edit().putStringSet("fav_$chatId", set).apply()
     }
 
     fun markLockedNow(context: Context) {
