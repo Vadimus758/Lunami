@@ -21,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,86 +40,50 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
 @Composable
-fun SettingsSwitchRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val theme = ThemeManager.currentTheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(theme.panel)
-            .border(1.dp, theme.accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = theme.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(2.dp))
-            Text(subtitle, color = theme.textSecondary, fontSize = 12.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = theme.accent,
-                uncheckedThumbColor = theme.textSecondary,
-                uncheckedTrackColor = theme.raised
-            )
-        )
-    }
-}
-
-@Composable
 fun NotificationsSettingsSubScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
-    val prefs = remember { context.getSharedPreferences("lunami_settings_prefs", Context.MODE_PRIVATE) }
-    var notifEnabled by remember { mutableStateOf(prefs.getBoolean("notif_enabled", true)) }
-    var soundEnabled by remember { mutableStateOf(prefs.getBoolean("notif_sound", true)) }
-    var vibrationEnabled by remember { mutableStateOf(prefs.getBoolean("notif_vibration", true)) }
-    var previewEnabled by remember { mutableStateOf(prefs.getBoolean("notif_preview", true)) }
+    var notif by remember { mutableStateOf(SettingsPrefs.getBool(context, "notif_enabled", true)) }
+    var sound by remember { mutableStateOf(SettingsPrefs.getBool(context, "notif_sound", true)) }
+    var vibration by remember { mutableStateOf(SettingsPrefs.getBool(context, "notif_vibration", true)) }
+    var hideContent by remember { mutableStateOf(SettingsPrefs.hideNotificationContent(context)) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(theme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().background(theme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         SettingsHeader("Уведомления", onBack)
         Spacer(Modifier.height(18.dp))
-        SettingsSwitchRow("Уведомления", "Показывать уведомления о новых сообщениях", notifEnabled) {
-            notifEnabled = it
-            prefs.edit().putBoolean("notif_enabled", it).apply()
+        SettingsSwitchRow("Уведомления", "Показывать уведомления", notif) {
+            notif = it
+            SettingsPrefs.setBool(context, "notif_enabled", it)
         }
         Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Звук", "Звуковое оповещение", soundEnabled) {
-            soundEnabled = it
-            prefs.edit().putBoolean("notif_sound", it).apply()
+        SettingsSwitchRow("Звук", "Звуковое оповещение", sound) {
+            sound = it
+            SettingsPrefs.setBool(context, "notif_sound", it)
         }
         Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Вибрация", "Виброотклик при сообщениях", vibrationEnabled) {
-            vibrationEnabled = it
-            prefs.edit().putBoolean("notif_vibration", it).apply()
+        SettingsSwitchRow("Вибрация", "Виброотклик", vibration) {
+            vibration = it
+            SettingsPrefs.setBool(context, "notif_vibration", it)
         }
         Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Текст в уведомлении", "Показывать содержимое сообщения", previewEnabled) {
-            previewEnabled = it
-            prefs.edit().putBoolean("notif_preview", it).apply()
+        SettingsSwitchRow("Скрывать содержимое", "Скрытие содержимого уведомлений", hideContent) {
+            hideContent = it
+            SettingsPrefs.setBool(context, "hide_notif_content", it)
         }
     }
 }
 
 @Composable
 fun PrivacySettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
+    val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
     var statusMode by remember { mutableStateOf("online") }
+    var readReceipts by remember { mutableStateOf(SettingsPrefs.readReceipts(context)) }
+    var typing by remember { mutableStateOf(SettingsPrefs.typingIndicator(context)) }
 
     DisposableEffect(myHardwareId) {
         val reg = db.collection("users").document(myHardwareId)
@@ -135,31 +97,80 @@ fun PrivacySettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(theme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().background(theme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         SettingsHeader("Конфиденциальность", onBack)
         Spacer(Modifier.height(18.dp))
-        SettingsSwitchRow(
-            title = "Невидимка",
-            subtitle = "Скрыть статус «В сети» от других",
-            checked = statusMode == "hidden"
-        ) { checked ->
-            val newMode = if (checked) "hidden" else "online"
-            statusMode = newMode
+        SettingsRow("🟢", "Статус «В сети»", "Нажми, чтобы переключить: $statusMode") {
+            val next = when (statusMode) {
+                "online" -> "recent"
+                "recent" -> "hidden"
+                else -> "online"
+            }
+            statusMode = next
             db.collection("users").document(myHardwareId)
-                .set(mapOf("statusMode" to newMode, "isInvisible" to checked), SetOptions.merge())
+                .set(mapOf("statusMode" to next, "isInvisible" to (next == "hidden")), SetOptions.merge())
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = "Если включён режим «Невидимка», другие не видят ваш статус «В сети», но вы можете общаться.",
-            color = theme.textSecondary,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
-        )
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Отметки «Прочитано»", "Показывать собеседнику прочтение", readReceipts) {
+            readReceipts = it
+            SettingsPrefs.setBool(context, "read_receipts", it)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Индикатор набора текста", "Показывать «печатает…»", typing) {
+            typing = it
+            SettingsPrefs.setBool(context, "typing_indicator", it)
+        }
+    }
+}
+
+@Composable
+fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val theme = ThemeManager.currentTheme
+    var disappearing by remember { mutableStateOf(SettingsPrefs.disappearingDefaultSeconds(context)) }
+    var preventSave by remember { mutableStateOf(SettingsPrefs.preventGallerySave(context)) }
+    var autoplayGif by remember { mutableStateOf(SettingsPrefs.autoPlayGif(context)) }
+    var swipeReply by remember { mutableStateOf(SettingsPrefs.swipeToReply(context)) }
+    var includeMedia by remember { mutableStateOf(SettingsPrefs.forwardIncludeMedia(context)) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(theme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp)
+    ) {
+        SettingsHeader("Чаты и пересылка", onBack)
+        Spacer(Modifier.height(18.dp))
+
+        SettingsRow("⏳", "Исчезающие сообщения", "Таймер: ${if (disappearing == "0") "выкл" else "$disappearing сек"}") {
+            disappearing = when (disappearing) {
+                "0" -> "60"
+                "60" -> "300"
+                "300" -> "3600"
+                else -> "0"
+            }
+            SettingsPrefs.setString(context, "disappearing_seconds", disappearing)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Запрет сохранения фото", "Не сохранять фото автоматически в галерею", preventSave) {
+            preventSave = it
+            SettingsPrefs.setBool(context, "prevent_gallery_save", it)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Автовоспроизведение GIF", "Запускать GIF автоматически", autoplayGif) {
+            autoplayGif = it
+            SettingsPrefs.setBool(context, "autoplay_gif", it)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Свайпы в чате", "Свайп для ответа на сообщение", swipeReply) {
+            swipeReply = it
+            SettingsPrefs.setBool(context, "swipe_reply", it)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Пересылка с медиа", "Включать фото и файлы при пересылке", includeMedia) {
+            includeMedia = it
+            SettingsPrefs.setBool(context, "forward_include_media", it)
+        }
     }
 }
 
@@ -171,31 +182,21 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
     var confirmReset by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(theme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().background(theme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         SettingsHeader("Устройства", onBack)
         Spacer(Modifier.height(18.dp))
         InfoCard("ID этого устройства", myHardwareId) {
             clipboard.setPrimaryClip(ClipData.newPlainText("Device ID", myHardwareId))
-            Toast.makeText(context, "ID устройства скопирован", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
         }
         Spacer(Modifier.height(10.dp))
         InfoCard("Публичный ID", myPublicId) {
             clipboard.setPrimaryClip(ClipData.newPlainText("Public ID", myPublicId))
-            Toast.makeText(context, "Публичный ID скопирован", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
         }
         Spacer(Modifier.height(20.dp))
-        Text(
-            text = "Сброс привязки удалит локальный ID. Войти снова можно по ключу восстановления или как новый пользователь.",
-            color = theme.textSecondary,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
-        )
-        Spacer(Modifier.height(14.dp))
         if (!confirmReset) {
             Button(
                 onClick = { confirmReset = true },
@@ -207,14 +208,12 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(theme.panel)
-                    .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
-                Text("Точно сбросить вход?", color = theme.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Точно сбросить вход?", color = theme.textPrimary, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
@@ -222,9 +221,7 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = theme.raised)
-                    ) {
-                        Text("Отмена", color = theme.textPrimary)
-                    }
+                    ) { Text("Отмена", color = theme.textPrimary) }
                     Button(
                         onClick = {
                             DeviceAuth(context).saveId("")
@@ -234,9 +231,7 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
-                    ) {
-                        Text("Сбросить", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
+                    ) { Text("Сбросить", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -244,43 +239,16 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
 }
 
 @Composable
-fun InfoCard(label: String, value: String, onCopy: () -> Unit) {
-    val theme = ThemeManager.currentTheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(theme.panel)
-            .border(1.dp, theme.accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-            .clickable { onCopy() }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(value, color = theme.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(2.dp))
-            Text(label, color = theme.textSecondary, fontSize = 12.sp)
-        }
-        Text("Копировать", color = theme.accentLight, fontSize = 13.sp)
-    }
-}
-
-@Composable
 fun AboutSettingsSubScreen(onBack: () -> Unit) {
     val theme = ThemeManager.currentTheme
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(theme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().background(theme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         SettingsHeader("О приложении", onBack)
         Spacer(Modifier.height(24.dp))
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                 .background(theme.panel)
                 .border(1.dp, theme.accent.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
                 .padding(20.dp),
@@ -288,13 +256,12 @@ fun AboutSettingsSubScreen(onBack: () -> Unit) {
         ) {
             Text("Lunveil", color = theme.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text("Версия 1.0.0", color = theme.accentLight, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text("Версия 1.0.0", color = theme.accentLight, fontSize = 14.sp)
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Мессенджер без обязательной регистрации. Анонимный вход, чаты, медиафайлы, восстановление по ключу и кастомизация.",
+                text = "Мессенджер без обязательной регистрации.",
                 color = theme.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                fontSize = 13.sp
             )
         }
     }
