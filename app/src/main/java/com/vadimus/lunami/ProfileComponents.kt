@@ -3,23 +3,24 @@ package com.vadimus.lunami
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,61 +35,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 @Composable
-fun ProfileCoverHeader(
-    avatarUrl: String,
-    isUploading: Boolean,
-    onAvatarClick: () -> Unit
-) {
-    val theme = ThemeManager.currentTheme
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(theme.gradient)
-            .border(1.dp, theme.accent.copy(alpha = 0.3f), RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Box(
-            modifier = Modifier
-                .size(86.dp)
-                .clip(CircleShape)
-                .background(theme.raised)
-                .border(2.dp, theme.accent, CircleShape)
-                .clickable { onAvatarClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            if (avatarUrl.isNotBlank()) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = "Аватар",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Аватар",
-                    tint = theme.accentLight,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-            if (isUploading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(28.dp),
-                    color = theme.accent,
-                    strokeWidth = 2.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ProfileStatusPill(
-    statusText: String,
-    dotColor: Color
-) {
+fun ProfileStatusPill(statusText: String, dotColor: Color) {
     val theme = ThemeManager.currentTheme
     Row(
         modifier = Modifier
@@ -104,19 +51,12 @@ fun ProfileStatusPill(
                 .background(dotColor)
         )
         Spacer(Modifier.width(6.dp))
-        Text(
-            text = statusText,
-            color = theme.textSecondary,
-            fontSize = 12.sp
-        )
+        Text(statusText, color = theme.textSecondary, fontSize = 12.sp)
     }
 }
 
 @Composable
-fun ProfileIdCard(
-    publicId: String,
-    onClick: () -> Unit
-) {
+fun ProfileIdCard(publicId: String, onClick: () -> Unit) {
     val theme = ThemeManager.currentTheme
     Column(
         modifier = Modifier
@@ -127,26 +67,14 @@ fun ProfileIdCard(
             .clickable { onClick() }
             .padding(14.dp)
     ) {
-        Text(
-            text = "Мой ID",
-            color = theme.textSecondary,
-            fontSize = 12.sp
-        )
+        Text("Мой ID", color = theme.textSecondary, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = publicId,
-            color = theme.accentLight,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text(publicId, color = theme.accentLight, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-fun ProfileBioCard(
-    bio: String,
-    onClick: () -> Unit
-) {
+fun ProfileBioCard(bio: String, onClick: () -> Unit) {
     val theme = ThemeManager.currentTheme
     Column(
         modifier = Modifier
@@ -157,11 +85,7 @@ fun ProfileBioCard(
             .clickable { onClick() }
             .padding(14.dp)
     ) {
-        Text(
-            text = "О себе",
-            color = theme.textSecondary,
-            fontSize = 12.sp
-        )
+        Text("О себе", color = theme.textSecondary, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
         Text(
             text = bio.ifBlank { "Нажмите, чтобы добавить описание" },
@@ -173,8 +97,11 @@ fun ProfileBioCard(
 
 @Composable
 fun ProfilePhotosCard(
-    avatarUrl: String,
-    onPick: () -> Unit
+    photos: List<String>,
+    isUploading: Boolean,
+    onAddClick: () -> Unit,
+    onPhotoClick: (String) -> Unit,
+    onRemoveClick: (String) -> Unit
 ) {
     val theme = ThemeManager.currentTheme
     Column(
@@ -185,64 +112,69 @@ fun ProfilePhotosCard(
             .border(1.dp, theme.accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
             .padding(14.dp)
     ) {
-        Text(
-            text = "Мои фото",
-            color = theme.textSecondary,
-            fontSize = 12.sp
-        )
+        Text("Мои фото", color = theme.textSecondary, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(86.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.raised)
-                    .clickable { onPick() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (avatarUrl.isNotBlank()) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            photos.forEach { url ->
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(theme.raised)
+                        .clickable { onPhotoClick(url) }
+                ) {
                     AsyncImage(
-                        model = avatarUrl,
-                        contentDescription = null,
+                        model = url,
+                        contentDescription = "Фото",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxWidth().height(86.dp)
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        tint = theme.accentLight,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .clickable { onRemoveClick(url) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Удалить",
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
+
             Box(
                 modifier = Modifier
                     .size(86.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(theme.raised)
                     .border(1.dp, theme.accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                    .clickable { onPick() },
+                    .clickable { onAddClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = null,
+                        contentDescription = "Добавить фото",
                         tint = theme.accentLight
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("Фото", color = theme.textSecondary, fontSize = 11.sp)
+                    Text(
+                        text = if (isUploading) "..." else "Фото",
+                        color = theme.textSecondary,
+                        fontSize = 11.sp
+                    )
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .size(86.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.raised.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Скоро", color = theme.textSecondary, fontSize = 11.sp)
             }
         }
     }
