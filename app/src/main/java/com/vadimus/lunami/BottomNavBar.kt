@@ -1,13 +1,35 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,71 +48,62 @@ fun BottomNavBar(
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        NavigationBar(
-            containerColor = theme.panel.copy(alpha = 0.96f),
-            tonalElevation = 8.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-            modifier = Modifier.clip(RoundedCornerShape(28.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(theme.panel.copy(alpha = 0.96f))
+                .border(1.dp, theme.accent.copy(alpha = 0.2f), RoundedCornerShape(28.dp))
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            NavigationBarItem(
-                icon = { Icon(Icons.Default.Email, null) },
-                label = { NavLabel("Чаты") },
-                selected = currentTab == "chats",
-                onClick = { onTabClick("chats") },
-                colors = navItemColors()
-            )
-            NavigationBarItem(
-                icon = { Icon(Icons.Default.Search, null) },
-                label = { NavLabel("Поиск") },
-                selected = currentTab == "search",
-                onClick = { onTabClick("search") },
-                colors = navItemColors()
-            )
-            NavigationBarItem(
-                icon = { Icon(Icons.Default.Add, null, modifier = Modifier.size(30.dp)) },
-                label = { NavLabel("Создать") },
-                selected = false,
-                onClick = onCreateClick,
-                colors = navItemColors()
-            )
-            NavigationBarItem(
-                icon = { Icon(Icons.Default.Notifications, null) },
-                label = { NavLabel("Активность") },
-                selected = currentTab == "activity",
-                onClick = { onTabClick("activity") },
-                colors = navItemColors()
-            )
-            NavigationBarItem(
-                icon = { Icon(Icons.Default.AccountCircle, null) },
-                label = { NavLabel("Профиль") },
-                selected = currentTab == "profile",
-                onClick = { onTabClick("profile") },
-                colors = navItemColors()
-            )
+            NavItem(Icons.Default.Email, "Чаты", currentTab == "chats") { onTabClick("chats") }
+            NavItem(Icons.Default.Search, "Поиск", currentTab == "search") { onTabClick("search") }
+            NavItem(Icons.Default.Add, "Создать", false) { onCreateClick() }
+            NavItem(Icons.Default.Notifications, "Активность", currentTab == "activity") { onTabClick("activity") }
+            NavItem(Icons.Default.AccountCircle, "Профиль", currentTab == "profile") { onTabClick("profile") }
         }
     }
 }
 
 @Composable
-private fun navItemColors(): NavigationBarItemColors {
+private fun RowScope.NavItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
     val theme = ThemeManager.currentTheme
-    return NavigationBarItemDefaults.colors(
-        selectedIconColor = theme.accent,
-        selectedTextColor = theme.accentLight,
-        indicatorColor = theme.accent.copy(alpha = 0.22f),
-        unselectedIconColor = androidx.compose.ui.graphics.Color.Gray,
-        unselectedTextColor = androidx.compose.ui.graphics.Color.Gray
-    )
-}
+    val color = if (selected) theme.accent else theme.textSecondary
 
-@Composable
-private fun NavLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 9.sp,
-        maxLines = 1,
-        softWrap = false,
-        letterSpacing = 0.sp,
-        textAlign = TextAlign.Center
-    )
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = color,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = color,
+            fontSize = 10.sp,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .size(4.dp)
+                .clip(CircleShape)
+                .background(if (selected) theme.accent else Color.Transparent)
+        )
+    }
 }
