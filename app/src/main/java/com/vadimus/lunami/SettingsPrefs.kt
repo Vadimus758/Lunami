@@ -4,6 +4,7 @@ import android.content.Context
 
 object SettingsPrefs {
     private const val PREFS = "lunami_settings_prefs"
+    private const val KEY_PAUSED_AT = "paused_at_ms"
 
     fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -22,12 +23,21 @@ object SettingsPrefs {
         prefs(context).edit().putString(key, value).apply()
     }
 
+    fun getLong(context: Context, key: String, def: Long): Long =
+        prefs(context).getLong(key, def)
+
+    fun setLong(context: Context, key: String, value: Long) {
+        prefs(context).edit().putLong(key, value).apply()
+    }
+
     fun isPinEnabled(context: Context) = getBool(context, "pin_enabled", false)
     fun setPinEnabled(context: Context, v: Boolean) = setBool(context, "pin_enabled", v)
     fun getPinCode(context: Context) = getString(context, "pin_code", "")
     fun setPinCode(context: Context, code: String) = setString(context, "pin_code", code)
+
     fun isBiometricEnabled(context: Context) = getBool(context, "biometric_enabled", false)
     fun setBiometricEnabled(context: Context, v: Boolean) = setBool(context, "biometric_enabled", v)
+
     fun getAutoLockMinutes(context: Context) = getString(context, "auto_lock_minutes", "1")
     fun setAutoLockMinutes(context: Context, v: String) = setString(context, "auto_lock_minutes", v)
 
@@ -84,12 +94,34 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("fav_$chatId", set).apply()
     }
 
+    fun isLockEnabled(context: Context): Boolean {
+        val pinOk = isPinEnabled(context) && getPinCode(context).length >= 4
+        val bioOk = isBiometricEnabled(context)
+        return pinOk || bioOk
+    }
+
+    fun markBackgroundNow(context: Context) {
+        setLong(context, KEY_PAUSED_AT, System.currentTimeMillis())
+    }
+
+    fun markUnlocked(context: Context) {
+        setLong(context, KEY_PAUSED_AT, 0L)
+    }
+
+    fun isLockRequiredOnResume(context: Context): Boolean {
+        if (!isLockEnabled(context)) return false
+        val paused = getLong(context, KEY_PAUSED_AT, 0L)
+        if (paused == 0L) return true
+        val minutes = getAutoLockMinutes(context).toIntOrNull() ?: 1
+        return System.currentTimeMillis() - paused >= minutes * 60_000L
+    }
+
     fun markLockedNow(context: Context) {
         setString(context, "locked_at_ms", System.currentTimeMillis().toString())
     }
 
     fun isLockRequiredNow(context: Context): Boolean {
-        if (!isPinEnabled(context) && !isBiometricEnabled(context)) return false
+        if (!isLockEnabled(context)) return false
         val minutes = getAutoLockMinutes(context).toIntOrNull() ?: 1
         val lockedAt = getString(context, "locked_at_ms", "0").toLongOrNull() ?: 0L
         if (lockedAt == 0L) return true
