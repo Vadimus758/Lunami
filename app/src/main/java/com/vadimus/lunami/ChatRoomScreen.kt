@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +56,7 @@ fun ChatRoomScreen(
 ) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
-    val baseTheme = ThemeManager.currentTheme
+    val globalTheme = ThemeManager.currentTheme
 
     var messages by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
@@ -65,9 +66,20 @@ fun ChatRoomScreen(
     var menuMessageId by remember { mutableStateOf<String?>(null) }
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
 
-    val activeTheme = chatThemeId?.let { id ->
-        ThemeManager.presets.firstOrNull { it.id == id }
-    } ?: baseTheme
+    val chatTheme: ChatTheme? = chatThemeId?.let { ChatThemeManager.get(it) }
+
+    val bgBrush: Brush = chatTheme?.background
+        ?: Brush.verticalGradient(listOf(globalTheme.background, globalTheme.background))
+    val panelColor = chatTheme?.panel ?: globalTheme.panel
+    val accentColor = chatTheme?.accent ?: globalTheme.accent
+    val accentLightColor = chatTheme?.accentLight ?: globalTheme.accentLight
+    val textPrimary = chatTheme?.textPrimary ?: globalTheme.textPrimary
+    val textSecondary = chatTheme?.textSecondary ?: globalTheme.textSecondary
+    val bubbleMineColor = chatTheme?.bubbleMine ?: globalTheme.accent.copy(alpha = 0.25f)
+    val bubbleOtherColor = chatTheme?.bubbleOther ?: globalTheme.panel
+    val bubbleMineText = chatTheme?.bubbleMineText ?: textPrimary
+    val bubbleOtherText = chatTheme?.bubbleOtherText ?: textPrimary
+    val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.18f)
 
     DisposableEffect(chatRoomId) {
         val regChat = db.collection("chats").document(chatRoomId)
@@ -112,13 +124,13 @@ fun ChatRoomScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(activeTheme.background)
+                .background(bgBrush)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(activeTheme.panel)
-                    .border(1.dp, activeTheme.accent.copy(alpha = 0.15f))
+                    .background(panelColor)
+                    .border(1.dp, borderColor)
                     .clickable { showInfo = true }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -129,20 +141,24 @@ fun ChatRoomScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(activeTheme.raised),
+                        .background(chatTheme?.bubbleOther ?: globalTheme.raised),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Person, null, tint = activeTheme.accentLight)
+                    Icon(Icons.Default.Person, null, tint = accentLightColor)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         chatName.ifBlank { "@user" },
-                        color = activeTheme.textPrimary,
+                        color = textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
-                    Text("Нажми, чтобы открыть информацию", color = activeTheme.textSecondary, fontSize = 11.sp)
+                    Text(
+                        text = chatTheme?.title ?: "Тема: как в приложении",
+                        color = textSecondary,
+                        fontSize = 11.sp
+                    )
                 }
             }
 
@@ -163,22 +179,14 @@ fun ChatRoomScreen(
                     val fileName = msg["fileName"] as? String ?: ""
                     val fileUrl = msg["fileUrl"] as? String ?: ""
                     val forwarded = msg["forwarded"] as? Boolean ?: false
-                    val isFav = msgId in favorites
 
                     Box {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    if (isMine) activeTheme.accent.copy(alpha = 0.25f)
-                                    else activeTheme.panel
-                                )
-                                .border(
-                                    1.dp,
-                                    activeTheme.accent.copy(alpha = 0.18f),
-                                    RoundedCornerShape(16.dp)
-                                )
+                                .background(if (isMine) bubbleMineColor else bubbleOtherColor)
+                                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
                                 .combinedClickable(
                                     onClick = {
                                         forwardTarget = ForwardItem(
@@ -195,11 +203,20 @@ fun ChatRoomScreen(
                                 .padding(10.dp)
                         ) {
                             if (forwarded) {
-                                Text("Переслано", color = activeTheme.accentLight, fontSize = 10.sp)
+                                Text(
+                                    "Переслано",
+                                    color = if (isMine) bubbleMineText.copy(alpha = 0.8f)
+                                    else accentLightColor,
+                                    fontSize = 10.sp
+                                )
                             }
                             Text(
-                                text = text.ifBlank { fileName.ifBlank { if (fileUrl.isNotBlank()) "[Медиа]" else "" } },
-                                color = activeTheme.textPrimary,
+                                text = text.ifBlank {
+                                    fileName.ifBlank {
+                                        if (fileUrl.isNotBlank()) "[Медиа]" else ""
+                                    }
+                                },
+                                color = if (isMine) bubbleMineText else bubbleOtherText,
                                 fontSize = 14.sp
                             )
                         }
@@ -223,7 +240,12 @@ fun ChatRoomScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(if (isFav) "Убрать из избранного" else "В избранное") },
+                                text = {
+                                    Text(
+                                        if (msgId in favorites) "Убрать из избранного"
+                                        else "В избранное"
+                                    )
+                                },
                                 onClick = {
                                     SettingsPrefs.toggleFavorite(context, chatRoomId, msgId)
                                     favorites = SettingsPrefs.getFavorites(context, chatRoomId)
