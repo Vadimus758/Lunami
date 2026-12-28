@@ -2,10 +2,8 @@ package com.vadimus.lunami
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
@@ -74,13 +70,14 @@ fun ForwardSelectionDialog(
                 .get()
                 .addOnSuccessListener { snap ->
                     val list = snap.documents.map { doc ->
+                        val d = doc.data ?: emptyMap()
                         ForwardItem(
                             id = doc.id,
-                            senderName = doc.getString("senderName").orEmpty(),
-                            text = doc.getString("text").orEmpty(),
-                            fileName = doc.getString("fileName").orEmpty(),
-                            fileUrl = doc.getString("fileUrl").orEmpty(),
-                            timestamp = doc.getLong("timestamp") ?: 0L
+                            senderName = d["senderName"] as? String ?: "",
+                            text = d["text"] as? String ?: "",
+                            fileName = d["fileName"] as? String ?: "",
+                            fileUrl = d["fileUrl"] as? String ?: "",
+                            timestamp = readLongSafeForward(d["timestamp"])
                         )
                     }
                     items = list
@@ -108,7 +105,12 @@ fun ForwardSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text("Пересылка сообщений", color = theme.textPrimary) },
         text = {
-            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 if (sourceChatId != null && singleMessage == null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -155,9 +157,12 @@ fun ForwardSelectionDialog(
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(checked = checked, onCheckedChange = { chk ->
-                                selectedIds = if (chk) selectedIds + item.id else selectedIds - item.id
-                            })
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { chk ->
+                                    selectedIds = if (chk) selectedIds + item.id else selectedIds - item.id
+                                }
+                            )
                             Column(Modifier.weight(1f)) {
                                 Text(item.senderName.ifBlank { "Сообщение" }, color = theme.textSecondary, fontSize = 11.sp)
                                 Text(
@@ -212,4 +217,12 @@ private fun dateToMillis(year: Int, month: Int, day: Int): Long {
         set(year, month - 1, day, 0, 0, 0)
         set(java.util.Calendar.MILLISECOND, 0)
     }.timeInMillis
+}
+
+private fun readLongSafeForward(value: Any?): Long = when (value) {
+    is Long -> value
+    is Int -> value.toLong()
+    is com.google.firebase.Timestamp -> value.toDate().time
+    is java.util.Date -> value.time
+    else -> 0L
 }
