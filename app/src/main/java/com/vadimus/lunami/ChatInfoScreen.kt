@@ -207,7 +207,7 @@ fun ChatInfoScreen(
             Regex("https?://\\S+").findAll(m.text).map { it.value }
         }.distinct()
 
-        SectionTitle("Медиа и файлы")
+        ChatSectionTitle("Медиа и файлы")
         Spacer(Modifier.height(8.dp))
 
         if (photos.isNotEmpty()) {
@@ -267,7 +267,7 @@ fun ChatInfoScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionTitle("Поиск по переписке")
+        ChatSectionTitle("Поиск по переписке")
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = searchQuery,
@@ -292,7 +292,7 @@ fun ChatInfoScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionTitle("Избранное в этом чате")
+        ChatSectionTitle("Избранное в этом чате")
         Spacer(Modifier.height(8.dp))
         val favMessages = messages.filter { it.id in favorites }
         if (favMessages.isEmpty()) {
@@ -332,7 +332,7 @@ fun ChatInfoScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionTitle("Тема чата")
+        ChatSectionTitle("Тема чата")
         Spacer(Modifier.height(4.dp))
         Text(
             "Отдельные темы только для этого чата. Не влияют на оформление приложения.",
@@ -348,7 +348,7 @@ fun ChatInfoScreen(
         )
 
         Spacer(Modifier.height(20.dp))
-        SectionTitle("Управление чатом")
+        ChatSectionTitle("Управление чатом")
         Spacer(Modifier.height(10.dp))
 
         SettingsActionButton("Переслать чат / фрагмент") { showForward = true }
