@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
 data class InfoMessage(
@@ -329,7 +331,11 @@ fun ChatInfoScreen(
         Spacer(Modifier.height(8.dp))
         val favMessages = messages.filter { it.id in favorites }
         if (favMessages.isEmpty()) {
-            Text("Пока нет сохранённых сообщений. Долгое нажатие на сообщение → «В избранное».", color = theme.textSecondary, fontSize = 13.sp)
+            Text(
+                "Пока нет сохранённых сообщений. Долгое нажатие на сообщение → «В избранное».",
+                color = theme.textSecondary,
+                fontSize = 13.sp
+            )
         } else {
             favMessages.forEach { m ->
                 Row(
@@ -362,131 +368,131 @@ fun ChatInfoScreen(
 
         Spacer(Modifier.height(20.dp))
         SectionTitle("Тема чата")
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Отдельные темы только для этого чата. Не влияют на оформление приложения.",
+            color = theme.textSecondary,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(10.dp))
+
+        // "Как в приложении"
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(theme.panel)
+                .border(
+                    width = if (chatThemeId == null) 1.6.dp else 1.dp,
+                    color = if (chatThemeId == null) theme.accent
+                    else theme.accent.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable {
+                    db.collection("chats").document(chatRoomId)
+                        .update("chatTheme", FieldValue.delete())
+                    chatThemeId = null
+                }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            ThemeManager.presets.forEach { preset ->
-                val selected = preset.id == chatThemeId
-                Box(
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(theme.accent.copy(alpha = 0.25f))
+                    .border(1.dp, theme.accent, CircleShape)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Как в приложении",
+                color = theme.textPrimary,
+                fontSize = 14.sp,
+                fontWeight = if (chatThemeId == null) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f)
+            )
+            if (chatThemeId == null) {
+                Text("✓", color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Список уникальных чат-тем
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChatThemeManager.presets.forEach { chatTheme ->
+                val selected = chatThemeId == chatTheme.id
+                Row(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(preset.accent)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(theme.panel)
                         .border(
-                            width = if (selected) 2.5.dp else 1.dp,
-                            color = if (selected) Color.White else preset.accent.copy(alpha = 0.6f),
-                            shape = CircleShape
+                            width = if (selected) 1.6.dp else 1.dp,
+                            color = if (selected) theme.accent
+                            else theme.accent.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(16.dp)
                         )
                         .clickable {
                             db.collection("chats").document(chatRoomId)
-                                .update("chatTheme", preset.id)
-                            chatThemeId = preset.id
+                                .update("chatTheme", chatTheme.id)
+                            chatThemeId = chatTheme.id
                         }
-                )
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(chatTheme.background)
+                            .border(1.dp, chatTheme.border, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(chatTheme.bubbleMine)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            chatTheme.title,
+                            color = theme.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(chatTheme.bubbleMine)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(chatTheme.bubbleOther)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(chatTheme.accent)
+                            )
+                        }
+                    }
+                    if (selected) {
+                        Text("✓", color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(20.dp))
         SectionTitle("Управление чатом")
-        Spacer(Modifier.height(10.dp))
-
-        SettingsActionButton("Переслать чат / фрагмент") { showForward = true }
-        Spacer(Modifier.height(8.dp))
-        SettingsActionButton("Закрепить / открепить") {
-            SettingsPrefs.togglePinnedChat(context, chatRoomId)
-            Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
-        }
-        Spacer(Modifier.height(8.dp))
-        SettingsActionButton("Архивировать / разархивировать") {
-            SettingsPrefs.toggleArchivedChat(context, chatRoomId)
-            Toast.makeText(context, "Архив переключён", Toast.LENGTH_SHORT).show()
-        }
-        Spacer(Modifier.height(8.dp))
-        SettingsActionButton("Очистить историю", danger = true) {
-            db.collection("chats").document(chatRoomId).collection("messages")
-                .get()
-                .addOnSuccessListener { snap ->
-                    val batch = db.batch()
-                    snap.documents.forEach { batch.delete(it.reference) }
-                    batch.commit()
-                    Toast.makeText(context, "История очищена", Toast.LENGTH_SHORT).show()
-                }
-        }
-        Spacer(Modifier.height(8.dp))
-        SettingsActionButton("Удалить чат", danger = true) {
-            db.collection("chats").document(chatRoomId)
-                .delete()
-                .addOnSuccessListener {
-                    Toast.makeText(context, "Чат удалён", Toast.LENGTH_SHORT).show()
-                    onBack()
-                }
-        }
-        Spacer(Modifier.height(30.dp))
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    val theme = ThemeManager.currentTheme
-    Text(text, color = theme.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-}
-
-@Composable
-private fun QuickAction(emoji: String, label: String, onClick: () -> Unit) {
-    val theme = ThemeManager.currentTheme
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(emoji, fontSize = 22.sp)
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = theme.textSecondary, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun FileRow(emoji: String, name: String, url: String) {
-    val theme = ThemeManager.currentTheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(theme.raised.copy(alpha = 0.5f))
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(emoji, fontSize = 18.sp)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(name, color = theme.textPrimary, fontSize = 13.sp)
-            Text(url, color = theme.textSecondary, fontSize = 10.sp, maxLines = 1)
-        }
-    }
-}
-
-private fun guessType(fileName: String, fileUrl: String): String {
-    val lower = (fileName + fileUrl).lowercase()
-    return when {
-        lower.contains(".jpg") || lower.contains(".jpeg") || lower.contains(".png") ||
-            lower.contains(".webp") || lower.contains(".gif") -> "image"
-        lower.contains(".mp3") || lower.contains(".ogg") ||
-            lower.contains(".m4a") || lower.contains(".wav") -> "audio"
-        lower.contains(".mp4") || lower.contains(".mov") ||
-            lower.contains(".mkv") || lower.contains(".webm") -> "video"
-        else -> "file"
-    }
-}
-
-private fun readLongSafeInfo(value: Any?): Long = when (value) {
-    is Long -> value
-    is Int -> value.toLong()
-    is com.google.firebase.Timestamp -> value.toDate().time
-    is java.util.Date -> value.time
-    else -> 0L
-}
+     
