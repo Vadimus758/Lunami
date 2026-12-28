@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -42,18 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-
-data class InfoMessage(
-    val id: String,
-    val text: String,
-    val fileName: String,
-    val fileUrl: String,
-    val fileType: String,
-    val timestamp: Long,
-    val senderName: String
-)
 
 @Composable
 fun ChatInfoScreen(
@@ -84,11 +72,8 @@ fun ChatInfoScreen(
                 }
             }
         }
-        db.collection("chats").document(chatRoomId)
-            .collection("messages")
-            .orderBy("timestamp")
-            .get()
-            .addOnSuccessListener { snap ->
+        db.collection("chats").document(chatRoomId).collection("messages")
+            .orderBy("timestamp").get().addOnSuccessListener { snap ->
                 messages = snap.documents.map { doc ->
                     val d = doc.data ?: emptyMap()
                     InfoMessage(
@@ -111,7 +96,6 @@ fun ChatInfoScreen(
     val isOnline = otherUser?.get("isOnline") as? Boolean ?: false
     val lastSeen = readLongSafeInfo(otherUser?.get("lastSeen"))
     val statusMode = otherUser?.get("statusMode") as? String ?: "online"
-
     val statusText = when (statusMode) {
         "hidden" -> "Скрыто"
         "recent" -> "Недавно"
@@ -137,10 +121,7 @@ fun ChatInfoScreen(
         SettingsHeader(title = "Информация о чате", onBack = onBack)
         Spacer(Modifier.height(18.dp))
 
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .size(96.dp)
@@ -203,19 +184,16 @@ fun ChatInfoScreen(
         }
 
         Spacer(Modifier.height(18.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             QuickAction("💬", "Сообщение") { onBack() }
             QuickAction("📞", "Звонок") {
-                Toast.makeText(context, "Голосовые звонки появятся позже", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show()
             }
             QuickAction("🎥", "Видео") {
-                Toast.makeText(context, "Видеозвонки появятся позже", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show()
             }
             QuickAction("🔍", "Поиск") {
-                Toast.makeText(context, "Введи запрос в разделе поиска ниже", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "См. раздел ниже", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -228,7 +206,6 @@ fun ChatInfoScreen(
         val links = messages.flatMap { m ->
             Regex("https?://\\S+").findAll(m.text).map { it.value }
         }.distinct()
-        val allFiles = messages.filter { it.fileUrl.isNotBlank() }
 
         SectionTitle("Медиа и файлы")
         Spacer(Modifier.height(8.dp))
@@ -258,27 +235,21 @@ fun ChatInfoScreen(
         if (videos.isNotEmpty()) {
             Text("Видео", color = theme.textSecondary, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
-            videos.forEach { m ->
-                FileRow("🎬", m.fileName.ifBlank { "Видео" }, m.fileUrl)
-            }
+            videos.forEach { FileRow("🎬", it.fileName.ifBlank { "Видео" }, it.fileUrl) }
             Spacer(Modifier.height(10.dp))
         }
 
         if (docs.isNotEmpty()) {
             Text("Документы", color = theme.textSecondary, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
-            docs.forEach { m ->
-                FileRow("📄", m.fileName.ifBlank { "Файл" }, m.fileUrl)
-            }
+            docs.forEach { FileRow("📄", it.fileName.ifBlank { "Файл" }, it.fileUrl) }
             Spacer(Modifier.height(10.dp))
         }
 
         if (audios.isNotEmpty()) {
             Text("Голосовые", color = theme.textSecondary, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
-            audios.forEach { m ->
-                FileRow("🎤", m.fileName.ifBlank { "Аудио" }, m.fileUrl)
-            }
+            audios.forEach { FileRow("🎤", it.fileName.ifBlank { "Аудио" }, it.fileUrl) }
             Spacer(Modifier.height(10.dp))
         }
 
@@ -289,10 +260,9 @@ fun ChatInfoScreen(
                 Text(link, color = theme.accentLight, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
             }
-            Spacer(Modifier.height(10.dp))
         }
 
-        if (allFiles.isEmpty() && links.isEmpty()) {
+        if (photos.isEmpty() && videos.isEmpty() && docs.isEmpty() && audios.isEmpty() && links.isEmpty()) {
             Text("Пока нет медиафайлов и ссылок", color = theme.textSecondary, fontSize = 13.sp)
         }
 
@@ -309,18 +279,13 @@ fun ChatInfoScreen(
         Spacer(Modifier.height(8.dp))
         if (searchQuery.isNotBlank()) {
             val found = messages.filter {
-                it.text.contains(searchQuery, ignoreCase = true) ||
-                    it.fileName.contains(searchQuery, ignoreCase = true)
+                it.text.contains(searchQuery, true) || it.fileName.contains(searchQuery, true)
             }
             if (found.isEmpty()) {
                 Text("Ничего не найдено", color = theme.textSecondary, fontSize = 13.sp)
             } else {
                 found.forEach { m ->
-                    Text(
-                        "• ${m.text.ifBlank { m.fileName }}",
-                        color = theme.textPrimary,
-                        fontSize = 13.sp
-                    )
+                    Text("• ${m.text.ifBlank { m.fileName }}", color = theme.textPrimary, fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
                 }
             }
@@ -332,7 +297,7 @@ fun ChatInfoScreen(
         val favMessages = messages.filter { it.id in favorites }
         if (favMessages.isEmpty()) {
             Text(
-                "Пока нет сохранённых сообщений. Долгое нажатие на сообщение → «В избранное».",
+                "Долгое нажатие на сообщение → «В избранное».",
                 color = theme.textSecondary,
                 fontSize = 13.sp
             )
@@ -370,129 +335,51 @@ fun ChatInfoScreen(
         SectionTitle("Тема чата")
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Отдельные темы только для этого чата. Не влияют на оформление приложения.",
+            "Отдельные темы только для этого чата. Не влияют на оформление приложения.",
             color = theme.textSecondary,
             fontSize = 12.sp
         )
         Spacer(Modifier.height(10.dp))
 
-        // "Как в приложении"
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(theme.panel)
-                .border(
-                    width = if (chatThemeId == null) 1.6.dp else 1.dp,
-                    color = if (chatThemeId == null) theme.accent
-                    else theme.accent.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .clickable {
-                    db.collection("chats").document(chatRoomId)
-                        .update("chatTheme", FieldValue.delete())
-                    chatThemeId = null
-                }
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(theme.accent.copy(alpha = 0.25f))
-                    .border(1.dp, theme.accent, CircleShape)
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                "Как в приложении",
-                color = theme.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = if (chatThemeId == null) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.weight(1f)
-            )
-            if (chatThemeId == null) {
-                Text("✓", color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        // Список уникальных чат-тем
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChatThemeManager.presets.forEach { chatTheme ->
-                val selected = chatThemeId == chatTheme.id
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(theme.panel)
-                        .border(
-                            width = if (selected) 1.6.dp else 1.dp,
-                            color = if (selected) theme.accent
-                            else theme.accent.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .clickable {
-                            db.collection("chats").document(chatRoomId)
-                                .update("chatTheme", chatTheme.id)
-                            chatThemeId = chatTheme.id
-                        }
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(chatTheme.background)
-                            .border(1.dp, chatTheme.border, RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(chatTheme.bubbleMine)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            chatTheme.title,
-                            color = theme.textPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(chatTheme.bubbleMine)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(chatTheme.bubbleOther)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(chatTheme.accent)
-                            )
-                        }
-                    }
-                    if (selected) {
-                        Text("✓", color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+        ChatThemePickerSection(
+            chatRoomId = chatRoomId,
+            currentThemeId = chatThemeId,
+            onThemeChanged = { chatThemeId = it }
+        )
 
         Spacer(Modifier.height(20.dp))
         SectionTitle("Управление чатом")
-     
+        Spacer(Modifier.height(10.dp))
+
+        SettingsActionButton("Переслать чат / фрагмент") { showForward = true }
+        Spacer(Modifier.height(8.dp))
+        SettingsActionButton("Закрепить / открепить") {
+            SettingsPrefs.togglePinnedChat(context, chatRoomId)
+            Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.height(8.dp))
+        SettingsActionButton("Архивировать / разархивировать") {
+            SettingsPrefs.toggleArchivedChat(context, chatRoomId)
+            Toast.makeText(context, "Архив переключён", Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.height(8.dp))
+        SettingsActionButton("Очистить историю", danger = true) {
+            db.collection("chats").document(chatRoomId).collection("messages").get()
+                .addOnSuccessListener { snap ->
+                    val batch = db.batch()
+                    snap.documents.forEach { batch.delete(it.reference) }
+                    batch.commit()
+                    Toast.makeText(context, "История очищена", Toast.LENGTH_SHORT).show()
+                }
+        }
+        Spacer(Modifier.height(8.dp))
+        SettingsActionButton("Удалить чат", danger = true) {
+            db.collection("chats").document(chatRoomId).delete()
+                .addOnSuccessListener {
+                    Toast.makeText(context, "Чат удалён", Toast.LENGTH_SHORT).show()
+                    onBack()
+                }
+        }
+        Spacer(Modifier.height(30.dp))
+    }
+}
