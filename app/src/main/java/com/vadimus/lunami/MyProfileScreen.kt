@@ -80,17 +80,17 @@ fun MyProfileScreen(
     val theme = ThemeManager.currentTheme
 
     var avatarUrl by remember { mutableStateOf(myAvatarUrl) }
-    LaunchedEffect(myAvatarUrl) {
-        if (myAvatarUrl.isNotBlank()) avatarUrl = myAvatarUrl
-    }
+    var photos by remember { mutableStateOf<List<String>>(emptyList()) }
 
     var isOnline by remember { mutableStateOf(false) }
     var lastSeen by remember { mutableStateOf(0L) }
     var statusMode by remember { mutableStateOf("online") }
     var tick by remember { mutableStateOf(0) }
-    var isUploading by remember { mutableStateOf(false) }
+    var isUploadingAvatar by remember { mutableStateOf(false) }
+    var isUploadingPhoto by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var previewPhoto by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(myHardwareId) {
         val reg = db.collection("users").document(myHardwareId)
@@ -100,6 +100,8 @@ fun MyProfileScreen(
                     lastSeen = readLong(doc.get("lastSeen"))
                     val savedAvatar = doc.getString("avatarUrl") ?: ""
                     if (savedAvatar.isNotBlank()) avatarUrl = savedAvatar
+                    val savedPhotos = doc.get("photos") as? List<*>
+                    photos = savedPhotos?.mapNotNull { it as? String } ?: emptyList()
                     val mode = doc.getString("statusMode")
                     statusMode = mode ?: if (doc.getBoolean("isInvisible") == true) "hidden" else "online"
                 }
@@ -114,11 +116,9 @@ fun MyProfileScreen(
         }
     }
 
-    val pickImageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null && !isUploading) {
-            isUploading = true
+    val avatarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && !isUploadingAvatar) {
+            isUploadingAvatar = true
             scope.launch {
                 try {
                     val uploaded = uploadToCloudinary(context, uri)
@@ -132,19 +132,45 @@ fun MyProfileScreen(
                 } catch (e: Exception) {
                     Toast.makeText(context, "Ошибка загрузки: ${e.message}", Toast.LENGTH_LONG).show()
                 } finally {
-                    isUploading = false
+                    isUploadingAvatar = false
                 }
             }
         }
     }
 
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && !isUploadingPhoto) {
+            isUploadingPhoto = true
+            scope.launch {
+                try {
+                    val uploaded = uploadToCloudinary(context, uri)
+                    val updated = photos + uploaded.url
+                    db.collection("users").document(myHardwareId)
+                        .set(mapOf("photos" to updated), SetOptions.merge())
+                        .addOnSuccessListener {
+                            photos = updated
+                            Toast.makeText(context, "Фото добавлено", Toast.LENGTH_SHORT).show()
+                        }
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Ошибка загрузки: ${e.message}", Toast.LENGTH_LONG).show()
+                } finally {
+                    isUploadingPhoto = false
+                }
+            }
+        }
+    }
+
+    fun removePhoto(url: String) {
+        val updated = photos.filterNot { it == url }
+        photos = updated
+        db.collection("users").document(myHardwareId)
+            .set(mapOf("photos" to updated), SetOptions.merge())
+    }
+
     fun setStatus(mode: String) {
         statusMode = mode
         db.collection("users").document(myHardwareId)
-            .set(
-                mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")),
-                SetOptions.merge()
-            )
+            .set(mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")), SetOptions.merge())
     }
 
     val myStatusText = when (statusMode) {
@@ -159,6 +185,27 @@ fun MyProfileScreen(
 
     val displayName = myRealName.ifBlank { myNickname }
 
+    if (previewPhoto != null) {
+        AlertDialog(
+            onDismissRequest = { previewPhoto = null },
+            title = { Text("Фото", color = theme.textPrimary) },
+            text = {
+                AsyncImage(
+                    model = previewPhoto,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().height(320.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { previewPhoto = null }) {
+                    Text("Закрыть", color = theme.accentLight)
+                }
+            },
+            containerColor = theme.panel
+        )
+    }
+
     if (showQrCode) {
         AlertDialog(
             onDismissRequest = { showQrCode = false },
@@ -169,12 +216,7 @@ fun MyProfileScreen(
                     Spacer(Modifier.height(8.dp))
                     MoonQrCode(text = myPublicId)
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        myPublicId,
-                        color = theme.accentLight,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(myPublicId, color = theme.accentLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             },
             confirmButton = {
@@ -194,10 +236,7 @@ fun MyProfileScreen(
             onDismiss = { showEditDialog = false },
             onSave = { real, nick, bio ->
                 db.collection("users").document(myHardwareId)
-                    .set(
-                        mapOf("realName" to real, "nickname" to nick, "bio" to bio),
-                        SetOptions.merge()
-                    )
+                    .set(mapOf("realName" to real, "nickname" to nick, "bio" to bio), SetOptions.merge())
                     .addOnSuccessListener {
                         onSave(nick, real, bio)
                         showEditDialog = false
@@ -216,17 +255,14 @@ fun MyProfileScreen(
     ) {
         Spacer(Modifier.height(8.dp))
 
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .size(104.dp)
                     .clip(CircleShape)
                     .background(theme.raised)
                     .border(2.dp, theme.accent, CircleShape)
-                    .clickable { pickImageLauncher.launch("image/*") },
+                    .clickable { avatarLauncher.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
                 if (avatarUrl.isNotBlank()) {
@@ -244,7 +280,7 @@ fun MyProfileScreen(
                         modifier = Modifier.size(46.dp)
                     )
                 }
-                if (isUploading) {
+                if (isUploadingAvatar) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(28.dp),
                         color = theme.accent,
@@ -264,12 +300,7 @@ fun MyProfileScreen(
             Text(displayName, color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(6.dp))
             IconButton(onClick = { showEditDialog = true }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    Icons.Default.Edit,
-                    "Редактировать",
-                    tint = theme.accentLight,
-                    modifier = Modifier.size(18.dp)
-                )
+                Icon(Icons.Default.Edit, "Редактировать", tint = theme.accentLight, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -290,8 +321,11 @@ fun MyProfileScreen(
 
         Spacer(Modifier.height(16.dp))
         ProfilePhotosCard(
-            avatarUrl = avatarUrl,
-            onPick = { pickImageLauncher.launch("image/*") }
+            photos = photos,
+            isUploading = isUploadingPhoto,
+            onAddClick = { photoLauncher.launch("image/*") },
+            onPhotoClick = { previewPhoto = it },
+            onRemoveClick = { removePhoto(it) }
         )
 
         Spacer(Modifier.height(10.dp))
@@ -304,6 +338,17 @@ fun MyProfileScreen(
         ProfileBioCard(bio = myBio) { showEditDialog = true }
 
         Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = { showEditDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, theme.accent.copy(alpha = 0.35f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+        ) {
+            Text("Редактировать профиль")
+        }
+
+        Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -331,25 +376,14 @@ fun MyProfileScreen(
 }
 
 @Composable
-private fun RowScope.StatusModeChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
+private fun RowScope.StatusModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val theme = ThemeManager.currentTheme
     Box(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) theme.accent.copy(alpha = 0.18f)
-                else theme.raised.copy(alpha = 0.5f)
-            )
-            .border(
-                1.dp,
-                if (selected) theme.accent else theme.accent.copy(alpha = 0.15f),
-                RoundedCornerShape(14.dp)
-            )
+            .background(if (selected) theme.accent.copy(alpha = 0.18f) else theme.raised.copy(alpha = 0.5f))
+            .border(1.dp, if (selected) theme.accent else theme.accent.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
             .clickable { onClick() }
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
