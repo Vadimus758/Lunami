@@ -1,0 +1,202 @@
+package com.vadimus.lunami
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class ChatMessageUi(
+    val id: String,
+    val senderId: String,
+    val senderName: String,
+    val text: String,
+    val fileName: String,
+    val fileUrl: String,
+    val fileSize: Long,
+    val timestamp: Long,
+    val forwarded: Boolean,
+    val read: Boolean
+)
+
+fun chatFormatTime(ts: Long): String =
+    if (ts <= 0L) "" else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))
+
+fun chatFormatDate(ts: Long): String =
+    if (ts <= 0L) "" else SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(ts))
+
+fun formatChatFileSize(bytes: Long): String = when {
+    bytes <= 0L -> ""
+    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f МБ", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(Locale.US, "%.1f КБ", bytes / 1024.0)
+    else -> "$bytes Б"
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ChatMessageBubble(
+    msg: ChatMessageUi,
+    isMine: Boolean,
+    chatTheme: ChatTheme?,
+    globalTheme: ThemePreset,
+    isFavorite: Boolean,
+    menuExpanded: Boolean,
+    onDismissMenu: () -> Unit,
+    onOpenMenu: () -> Unit,
+    onForward: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    val bubbleMine = chatTheme?.bubbleMine ?: globalTheme.accent.copy(alpha = 0.25f)
+    val bubbleOther = chatTheme?.bubbleOther ?: globalTheme.panel
+    val bubbleMineText = chatTheme?.bubbleMineText ?: globalTheme.textPrimary
+    val bubbleOtherText = chatTheme?.bubbleOtherText ?: globalTheme.textPrimary
+    val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.18f)
+    val textSecondary = chatTheme?.textSecondary ?: globalTheme.textSecondary
+    val accentLight = chatTheme?.accentLight ?: globalTheme.accentLight
+
+    val bubbleColor = if (isMine) bubbleMine else bubbleOther
+    val textColor = if (isMine) bubbleMineText else bubbleOtherText
+    val isImage = msg.fileUrl.isNotBlank() && guessType(msg.fileName, msg.fileUrl) == "image"
+    val isFile = msg.fileUrl.isNotBlank() && !isImage
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
+    ) {
+        Box {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(bubbleColor)
+                    .border(1.dp, borderColor, RoundedCornerShape(18.dp))
+                    .combinedClickable(onClick = onOpenMenu, onLongClick = onOpenMenu)
+                    .padding(10.dp)
+            ) {
+                if (msg.forwarded) {
+                    Text(
+                        "Переслано",
+                        color = if (isMine) bubbleMineText.copy(alpha = 0.75f) else accentLight,
+                        fontSize = 10.sp
+                    )
+                }
+
+                if (isImage) {
+                    AsyncImage(
+                        model = msg.fileUrl,
+                        contentDescription = msg.fileName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .width(210.dp)
+                            .height(170.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    if (msg.text.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(msg.text, color = textColor, fontSize = 14.sp)
+                    }
+                } else if (isFile) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.List, null, tint = textColor, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = msg.fileName.ifBlank { "Файл" },
+                                color = textColor,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 2
+                            )
+                            val sizeText = formatChatFileSize(msg.fileSize)
+                            if (sizeText.isNotBlank()) {
+                                Text(sizeText, color = textSecondary, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    if (msg.text.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(msg.text, color = textColor, fontSize = 14.sp)
+                    }
+                } else {
+                    Text(msg.text, color = textColor, fontSize = 15.sp)
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.align(Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isFavorite) {
+                        Text("★ ", color = accentLight, fontSize = 11.sp)
+                    }
+                    Text(chatFormatTime(msg.timestamp), color = textSecondary, fontSize = 10.sp)
+                    if (isMine) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = if (msg.read) accentLight else textSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        if (msg.read) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = accentLight,
+                                modifier = Modifier.offset(x = (-5).dp).size(13.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                DropdownMenuItem(text = { Text("Переслать") }, onClick = onForward)
+                DropdownMenuItem(
+                    text = { Text(if (isFavorite) "Убрать из избранного" else "В избранное") },
+                    onClick = onToggleFavorite
+                )
+            }
+        }
+    }
+}
