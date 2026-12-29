@@ -1,10 +1,8 @@
 package com.vadimus.lunami
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatRoomScreen(
     myHardwareId: String,
@@ -58,7 +52,7 @@ fun ChatRoomScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val globalTheme = ThemeManager.currentTheme
 
-    var messages by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    var messages by remember { mutableStateOf<List<ChatMessageUi>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
     var forwardTarget by remember { mutableStateOf<ForwardItem?>(null) }
     var showInfo by remember { mutableStateOf(false) }
@@ -67,25 +61,17 @@ fun ChatRoomScreen(
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
 
     val chatTheme: ChatTheme? = chatThemeId?.let { ChatThemeManager.get(it) }
-
     val bgBrush: Brush = chatTheme?.background
         ?: Brush.verticalGradient(listOf(globalTheme.background, globalTheme.background))
     val panelColor = chatTheme?.panel ?: globalTheme.panel
-    val accentColor = chatTheme?.accent ?: globalTheme.accent
-    val accentLightColor = chatTheme?.accentLight ?: globalTheme.accentLight
     val textPrimary = chatTheme?.textPrimary ?: globalTheme.textPrimary
     val textSecondary = chatTheme?.textSecondary ?: globalTheme.textSecondary
-    val bubbleMineColor = chatTheme?.bubbleMine ?: globalTheme.accent.copy(alpha = 0.25f)
-    val bubbleOtherColor = chatTheme?.bubbleOther ?: globalTheme.panel
-    val bubbleMineText = chatTheme?.bubbleMineText ?: textPrimary
-    val bubbleOtherText = chatTheme?.bubbleOtherText ?: textPrimary
-    val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.18f)
+    val accentLight = chatTheme?.accentLight ?: globalTheme.accentLight
+    val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.15f)
 
     DisposableEffect(chatRoomId) {
         val regChat = db.collection("chats").document(chatRoomId)
-            .addSnapshotListener { doc, _ ->
-                chatThemeId = doc?.getString("chatTheme")
-            }
+            .addSnapshotListener { doc, _ -> chatThemeId = doc?.getString("chatTheme") }
         val regMsg = db.collection("chats").document(chatRoomId)
             .collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -93,16 +79,19 @@ fun ChatRoomScreen(
                 if (snap != null) {
                     messages = snap.documents.map { doc ->
                         val d = doc.data ?: emptyMap()
-                        mapOf(
-                            "id" to doc.id,
-                            "senderId" to (d["senderId"] as? String ?: ""),
-                            "senderName" to ((d["senderName"] as? String)
-                                ?: (d["senderNickname"] as? String) ?: ""),
-                            "text" to (d["text"] as? String ?: ""),
-                            "fileName" to (d["fileName"] as? String ?: ""),
-                            "fileUrl" to (d["fileUrl"] as? String ?: ""),
-                            "timestamp" to readLongSafe(d["timestamp"]),
-                            "forwarded" to (d["forwarded"] as? Boolean ?: false)
+                        val senderId = d["senderId"] as? String ?: ""
+                        val readBy = (d["readBy"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                        ChatMessageUi(
+                            id = doc.id,
+                            senderId = senderId,
+                            senderName = (d["senderName"] as? String) ?: (d["senderNickname"] as? String) ?: "",
+                            text = d["text"] as? String ?: "",
+                            fileName = d["fileName"] as? String ?: "",
+                            fileUrl = d["fileUrl"] as? String ?: "",
+                            fileSize = readLongSafeInfo(d["fileSize"]),
+                            timestamp = readLongSafeInfo(d["timestamp"]),
+                            forwarded = d["forwarded"] as? Boolean ?: false,
+                            read = senderId == myHardwareId && readBy.isNotEmpty()
                         )
                     }
                 }
@@ -121,11 +110,7 @@ fun ChatRoomScreen(
             onBack = { showInfo = false }
         )
     } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(bgBrush)
-        ) {
+        Column(Modifier.fillMaxSize().background(bgBrush)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,13 +123,11 @@ fun ChatRoomScreen(
                 LunveilBackButton(onClick = onBack)
                 Spacer(Modifier.width(10.dp))
                 Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
+                    modifier = Modifier.size(38.dp).clip(CircleShape)
                         .background(chatTheme?.bubbleOther ?: globalTheme.raised),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Person, null, tint = accentLightColor)
+                    Icon(Icons.Default.Person, null, tint = accentLight)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -163,96 +146,56 @@ fun ChatRoomScreen(
             }
 
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                items(
-                    messages,
-                    key = { it["id"] as? String ?: it.hashCode().toString() }
-                ) { msg ->
-                    val msgId = msg["id"] as? String ?: ""
-                    val isMine = msg["senderId"] == myHardwareId
-                    val text = msg["text"] as? String ?: ""
-                    val fileName = msg["fileName"] as? String ?: ""
-                    val fileUrl = msg["fileUrl"] as? String ?: ""
-                    val forwarded = msg["forwarded"] as? Boolean ?: false
-
-                    Box {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isMine) bubbleMineColor else bubbleOtherColor)
-                                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
-                                .combinedClickable(
-                                    onClick = {
-                                        forwardTarget = ForwardItem(
-                                            id = msgId,
-                                            senderName = msg["senderName"] as? String ?: "",
-                                            text = text,
-                                            fileName = fileName,
-                                            fileUrl = fileUrl,
-                                            timestamp = msg["timestamp"] as? Long ?: 0L
-                                        )
-                                    },
-                                    onLongClick = { menuMessageId = msgId }
-                                )
-                                .padding(10.dp)
-                        ) {
-                            if (forwarded) {
+                itemsIndexed(messages, key = { _, m -> m.id.ifBlank { m.hashCode().toString() } }) { index, msg ->
+                    val prevTs = if (index > 0) messages[index - 1].timestamp else 0L
+                    val showDate = index == 0 || chatFormatDate(prevTs) != chatFormatDate(msg.timestamp)
+                    Column {
+                        if (showDate && msg.timestamp > 0L) {
+                            Box(
+                                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
-                                    "Переслано",
-                                    color = if (isMine) bubbleMineText.copy(alpha = 0.8f)
-                                    else accentLightColor,
-                                    fontSize = 10.sp
+                                    text = chatFormatDate(msg.timestamp),
+                                    color = textSecondary,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(panelColor.copy(alpha = 0.8f))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
-                            Text(
-                                text = text.ifBlank {
-                                    fileName.ifBlank {
-                                        if (fileUrl.isNotBlank()) "[Медиа]" else ""
-                                    }
-                                },
-                                color = if (isMine) bubbleMineText else bubbleOtherText,
-                                fontSize = 14.sp
-                            )
                         }
-
-                        DropdownMenu(
-                            expanded = menuMessageId == msgId,
-                            onDismissRequest = { menuMessageId = null }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Переслать") },
-                                onClick = {
-                                    forwardTarget = ForwardItem(
-                                        id = msgId,
-                                        senderName = msg["senderName"] as? String ?: "",
-                                        text = text,
-                                        fileName = fileName,
-                                        fileUrl = fileUrl,
-                                        timestamp = msg["timestamp"] as? Long ?: 0L
-                                    )
-                                    menuMessageId = null
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (msgId in favorites) "Убрать из избранного"
-                                        else "В избранное"
-                                    )
-                                },
-                                onClick = {
-                                    SettingsPrefs.toggleFavorite(context, chatRoomId, msgId)
-                                    favorites = SettingsPrefs.getFavorites(context, chatRoomId)
-                                    menuMessageId = null
-                                }
-                            )
-                        }
+                        val isMine = msg.senderId == myHardwareId
+                        ChatMessageBubble(
+                            msg = msg,
+                            isMine = isMine,
+                            chatTheme = chatTheme,
+                            globalTheme = globalTheme,
+                            isFavorite = msg.id in favorites,
+                            menuExpanded = menuMessageId == msg.id,
+                            onDismissMenu = { menuMessageId = null },
+                            onOpenMenu = { menuMessageId = msg.id },
+                            onForward = {
+                                forwardTarget = ForwardItem(
+                                    id = msg.id,
+                                    senderName = msg.senderName,
+                                    text = msg.text,
+                                    fileName = msg.fileName,
+                                    fileUrl = msg.fileUrl,
+                                    timestamp = msg.timestamp
+                                )
+                                menuMessageId = null
+                            },
+                            onToggleFavorite = {
+                                SettingsPrefs.toggleFavorite(context, chatRoomId, msg.id)
+                                favorites = SettingsPrefs.getFavorites(context, chatRoomId)
+                                menuMessageId = null
+                            }
+                        )
                     }
                 }
             }
@@ -293,12 +236,4 @@ fun ChatRoomScreen(
             onDismiss = { forwardTarget = null }
         )
     }
-}
-
-private fun readLongSafe(value: Any?): Long = when (value) {
-    is Long -> value
-    is Int -> value.toLong()
-    is com.google.firebase.Timestamp -> value.toDate().time
-    is java.util.Date -> value.time
-    else -> 0L
 }
