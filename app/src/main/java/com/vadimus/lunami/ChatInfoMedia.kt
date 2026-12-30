@@ -33,7 +33,7 @@ fun ChatInfoMediaSections(
     messages: List<InfoMessage>,
     favorites: Set<String>,
     onFavoritesChanged: (Set<String>) -> Unit,
-    onForwardMessage: (InfoMessage) -> Unit
+    onOpenMessage: (InfoMessage) -> Unit
 ) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
@@ -243,12 +243,12 @@ fun ChatInfoMediaSections(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "Переслать",
+                        text = "Открыть",
                         color = theme.accentLight,
                         fontSize = 12.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onForwardMessage(m) }
+                            .clickable { onOpenMessage(m) }
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
                 }
