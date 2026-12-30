@@ -1,34 +1,16 @@
 package com.vadimus.lunami
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,13 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -73,7 +52,6 @@ fun ChatRoomScreen(
     var showInfo by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
     var showManage by remember { mutableStateOf(false) }
-    var headerMenu by remember { mutableStateOf(false) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
     var chatDisappearingSeconds by remember { mutableStateOf(0L) }
     var menuMessageId by remember { mutableStateOf<String?>(null) }
@@ -96,9 +74,7 @@ fun ChatRoomScreen(
     val bgBrush: Brush = chatTheme?.background
         ?: Brush.verticalGradient(listOf(globalTheme.background, globalTheme.background))
     val panelColor = chatTheme?.panel ?: globalTheme.panel
-    val textPrimary = chatTheme?.textPrimary ?: globalTheme.textPrimary
     val textSecondary = chatTheme?.textSecondary ?: globalTheme.textSecondary
-    val accentLight = chatTheme?.accentLight ?: globalTheme.accentLight
     val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.15f)
 
     DisposableEffect(chatRoomId) {
@@ -135,7 +111,10 @@ fun ChatRoomScreen(
                     }
                 }
             }
-        onDispose { regChat.remove(); regMsg.remove() }
+        onDispose {
+            regChat.remove()
+            regMsg.remove()
+        }
     }
 
     LaunchedEffect(chatRoomId) {
@@ -210,152 +189,76 @@ fun ChatRoomScreen(
     }
 
     Column(Modifier.fillMaxSize().background(bgBrush)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().background(panelColor).border(1.dp, borderColor)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LunveilBackButton(
-                onClick = {
-                    when {
-                        selectionMode -> { selectionMode = false; selectedIds = emptySet() }
-                        searchMode -> { searchMode = false; searchQuery = "" }
-                        else -> onBack()
-                    }
-                },
-                chatTheme = chatTheme
-            )
-            Spacer(Modifier.width(10.dp))
+        ChatHeaderBar(
+            chatName = displayName,
+            otherStatus = otherStatus,
+            chatRoomId = chatRoomId,
+            chatTheme = chatTheme,
+            globalTheme = globalTheme,
+            selectionMode = selectionMode,
+            selectedCount = selectedIds.size,
+            searchMode = searchMode,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            onBackClick = {
+                when {
+                    selectionMode -> { selectionMode = false; selectedIds = emptySet() }
+                    searchMode -> { searchMode = false; searchQuery = "" }
+                    else -> onBack()
+                }
+            },
+            onOpenInfo = { showInfo = true },
+            onStartSearch = { searchMode = true },
+            onStartTheme = { showTheme = true },
+            onStartManage = { showManage = true }
+        )
 
-            if (selectionMode) {
-                Text("Выбрано: ${selectedIds.size}", color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            } else if (searchMode) {
-                Row(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                        .background(panelColor).border(1.dp, borderColor, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Search, null, tint = textSecondary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-                        textStyle = TextStyle(color = textPrimary, fontSize = 14.sp),
-                        singleLine = true,
-                        cursorBrush = SolidColor(accentLight),
-                        decorationBox = { inner ->
-                            if (searchQuery.isEmpty()) Text("Поиск по сообщениям...", color = textSecondary, fontSize = 14.sp)
-                            inner()
-                        }
-                    )
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, "Очистить", tint = textSecondary, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            } else {
-                Box(Modifier.size(38.dp).clip(CircleShape).background(chatTheme?.bubbleOther ?: globalTheme.raised), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, null, tint = accentLight)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f).clickable { showInfo = true }) {
-                    Text(displayName.ifBlank { "@user" }, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    if (otherStatus.isNotBlank()) {
-                        Text(otherStatus, color = textSecondary, fontSize = 11.sp)
-                    }
-                }
-                Box {
-                    IconButton(onClick = { headerMenu = true }) {
-                        Icon(Icons.Default.MoreVert, "Меню чата", tint = textPrimary)
-                    }
-                    DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
-                        DropdownMenuItem(text = { Text("Поиск") }, onClick = { headerMenu = false; searchMode = true })
-                        DropdownMenuItem(text = { Text("Тема чата") }, onClick = { headerMenu = false; showTheme = true })
-                        DropdownMenuItem(text = { Text("Управление чатом") }, onClick = { headerMenu = false; showManage = true })
-                        DropdownMenuItem(text = { Text("Закрепить / открепить") }, onClick = {
-                            headerMenu = false
-                            SettingsPrefs.togglePinnedChat(context, chatRoomId)
-                            Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
-                        })
-                        DropdownMenuItem(text = { Text("В архив / из архива") }, onClick = {
-                            headerMenu = false
-                            SettingsPrefs.toggleArchivedChat(context, chatRoomId)
-                            Toast.makeText(context, "Архив переключён", Toast.LENGTH_SHORT).show()
-                        })
-                    }
-                }
-            }
-        }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            itemsIndexed(displayed, key = { _, m -> m.id.ifBlank { m.hashCode().toString() } }) { index, msg ->
-                val prevTs = if (index > 0) displayed[index - 1].timestamp else 0L
-                val showDate = index == 0 || chatFormatDate(prevTs) != chatFormatDate(msg.timestamp)
-                Column {
-                    if (showDate && msg.timestamp > 0L) {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = chatFormatDate(msg.timestamp),
-                                color = textSecondary,
-                                fontSize = 11.sp,
-                                modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                                    .background(panelColor.copy(alpha = 0.8f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    val isMine = msg.senderId == myHardwareId
-                    ChatMessageBubble(
-                        msg = msg,
-                        isMine = isMine,
-                        chatTheme = chatTheme,
-                        globalTheme = globalTheme,
-                        isFavorite = msg.id in favorites,
-                        menuExpanded = menuMessageId == msg.id,
-                        selectionMode = selectionMode,
-                        selected = msg.id in selectedIds,
-                        tickStyle = tickStyle,
-                        onDismissMenu = { menuMessageId = null },
-                        onOpenMenu = { menuMessageId = msg.id },
-                        onToggleSelect = {
-                            selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
-                        },
-                        onStartSelection = {
-                            selectionMode = true
-                            selectedIds = setOf(msg.id)
-                            menuMessageId = null
-                        },
-                        onForward = {
-                            forwardSingle = ForwardItem(
-                                id = msg.id,
-                                senderName = msg.senderName,
-                                text = msg.text,
-                                fileName = msg.fileName,
-                                fileUrl = msg.fileUrl,
-                                timestamp = msg.timestamp
-                            )
-                            menuMessageId = null
-                        },
-                        onToggleFavorite = {
-                            SettingsPrefs.toggleFavorite(context, chatRoomId, msg.id)
-                            favorites = SettingsPrefs.getFavorites(context, chatRoomId)
-                            menuMessageId = null
-                        }
-                    )
-                }
-            }
-        }
+        ChatMessagesList(
+            messages = displayed,
+            myHardwareId = myHardwareId,
+            chatTheme = chatTheme,
+            globalTheme = globalTheme,
+            favorites = favorites,
+            menuMessageId = menuMessageId,
+            selectionMode = selectionMode,
+            selectedIds = selectedIds,
+            tickStyle = tickStyle,
+            listState = listState,
+            onMenuOpen = { menuMessageId = it },
+            onMenuDismiss = { menuMessageId = null },
+            onToggleSelect = { id ->
+                selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+            },
+            onStartSelection = { id ->
+                selectionMode = true
+                selectedIds = setOf(id)
+                menuMessageId = null
+            },
+            onForward = { msg ->
+                forwardSingle = ForwardItem(
+                    id = msg.id,
+                    senderName = msg.senderName,
+                    text = msg.text,
+                    fileName = msg.fileName,
+                    fileUrl = msg.fileUrl,
+                    timestamp = msg.timestamp
+                )
+                menuMessageId = null
+            },
+            onToggleFavorite = { id ->
+                SettingsPrefs.toggleFavorite(context, chatRoomId, id)
+                favorites = SettingsPrefs.getFavorites(context, chatRoomId)
+                menuMessageId = null
+            },
+            modifier = Modifier.weight(1f)
+        )
 
         if (selectionMode) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(panelColor).border(1.dp, borderColor)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(panelColor)
+                    .border(1.dp, borderColor)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -364,7 +267,8 @@ fun ChatRoomScreen(
                     "Переслать выбранные (${selectedIds.size})",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .background(globalTheme.accent)
                         .clickable {
@@ -381,7 +285,8 @@ fun ChatRoomScreen(
                 Text(
                     "Отмена",
                     color = textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { selectionMode = false; selectedIds = emptySet() }
                         .padding(horizontal = 12.dp, vertical = 12.dp)
                 )
@@ -403,4 +308,32 @@ fun ChatRoomScreen(
                             mapOf(
                                 "senderId" to myHardwareId,
                                 "senderName" to myRealName.ifBlank { myNickname },
-                                "text" to inpu
+                                "text" to inputText.trim(),
+                                "timestamp" to now,
+                                "readBy" to emptyList<String>(),
+                                "expiresAt" to if (chatDisappearingSeconds > 0L) now + chatDisappearingSeconds * 1000L else 0L
+                            )
+                        )
+                        inputText = ""
+                    }
+                },
+                chatTheme = chatTheme
+            )
+        }
+    }
+
+    forwardSingle?.let { item ->
+        ForwardTargetDialog(
+            items = listOf(item),
+            myHardwareId = myHardwareId,
+            onDismiss = { forwardSingle = null }
+        )
+    }
+    forwardBatch?.let { items ->
+        ForwardTargetDialog(
+            items = items,
+            myHardwareId = myHardwareId,
+            onDismiss = { forwardBatch = null }
+        )
+    }
+}
