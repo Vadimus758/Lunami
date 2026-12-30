@@ -31,8 +31,7 @@ fun LunamiTheme(content: @Composable () -> Unit) {
     val effectivePreset = if (highContrast) {
         preset.copy(
             textPrimary = Color.White,
-            textSecondary = Color(0xFFDDDDDD),
-            border = preset.accent
+            textSecondary = Color(0xFFDDDDDD)
         )
     } else preset
 
