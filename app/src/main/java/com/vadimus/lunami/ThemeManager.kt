@@ -42,6 +42,15 @@ object ThemeManager {
     var currentTheme: ThemePreset by mutableStateOf(presets.first())
         private set
 
+    var fontScale: Float by mutableStateOf(1f)
+        private set
+
+    var highContrast: Boolean by mutableStateOf(false)
+        private set
+
+    var tickStyle: String by mutableStateOf("crescent")
+        private set
+
     fun getSavedThemeId(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return prefs.getString(KEY_THEME_ID, "violet") ?: "violet"
@@ -77,5 +86,23 @@ object ThemeManager {
     fun init(context: Context) {
         val savedId = getSavedThemeId(context)
         currentTheme = presets.firstOrNull { it.id == savedId } ?: presets.first()
+        fontScale = (SettingsPrefs.fontScale(context).toIntOrNull() ?: 100) / 100f
+        highContrast = SettingsPrefs.highContrast(context)
+        tickStyle = SettingsPrefs.getTickStyle(context)
+    }
+
+    fun setFontScale(context: Context, value: Float) {
+        fontScale = value
+        SettingsPrefs.setString(context, "font_scale", (value * 100).toInt().toString())
+    }
+
+    fun setHighContrast(context: Context, value: Boolean) {
+        highContrast = value
+        SettingsPrefs.setBool(context, "high_contrast", value)
+    }
+
+    fun setTickStyle(context: Context, value: String) {
+        tickStyle = value
+        SettingsPrefs.setTickStyle(context, value)
     }
 }
