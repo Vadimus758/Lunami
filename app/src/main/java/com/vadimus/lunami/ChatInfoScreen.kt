@@ -8,8 +8,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +40,8 @@ fun ChatInfoScreen(
     val theme = ThemeManager.currentTheme
 
     var sub by remember { mutableStateOf("info") }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var forwardMessage by remember { mutableStateOf<InfoMessage?>(null) }
     var messages by remember { mutableStateOf<List<InfoMessage>>(emptyList()) }
     var otherUser by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
@@ -86,6 +92,23 @@ fun ChatInfoScreen(
         return
     }
 
+    if (forwardMessage != null) {
+        val m = forwardMessage!!
+        ForwardSelectionDialog(
+            sourceChatId = null,
+            singleMessage = ForwardItem(
+                id = m.id,
+                senderName = m.senderName,
+                text = m.text,
+                fileName = m.fileName,
+                fileUrl = m.fileUrl,
+                timestamp = m.timestamp
+            ),
+            myHardwareId = myHardwareId,
+            onDismiss = { forwardMessage = null }
+        )
+    }
+
     val nickname = otherUser?.get("nickname") as? String ?: chatName.ifBlank { "@user" }
     val realName = otherUser?.get("realName") as? String ?: ""
     val publicId = otherUser?.get("publicId") as? String ?: ""
@@ -106,19 +129,53 @@ fun ChatInfoScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        SettingsHeader(title = "Информация о чате", onBack = onBack)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LunveilBackButton(onClick = onBack)
+            Spacer(Modifier.size(12.dp))
+            Text(
+                "Информация о чате",
+                color = theme.textPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(Icons.Default.MoreVert, "Меню", tint = theme.textPrimary)
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Тема чата") },
+                        onClick = { menuExpanded = false; sub = "theme" }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Управление чатом") },
+                        onClick = { menuExpanded = false; sub = "manage" }
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(18.dp))
 
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
-                modifier = Modifier.size(96.dp).clip(CircleShape)
-                    .background(theme.raised).border(2.dp, theme.accent, CircleShape),
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(theme.raised)
+                    .border(2.dp, theme.accent, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (avatarUrl.isNotBlank()) {
                     AsyncImage(
-                        model = avatarUrl, contentDescription = null,
-                        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                        model = avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
                 } else {
                     Icon(Icons.Default.Person, null, tint = theme.accentLight, modifier = Modifier.size(44.dp))
@@ -129,19 +186,26 @@ fun ChatInfoScreen(
         Spacer(Modifier.height(12.dp))
         Text(
             realName.ifBlank { nickname },
-            color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            color = theme.textPrimary,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            nickname, color = theme.textSecondary, fontSize = 13.sp,
+            nickname,
+            color = theme.textSecondary,
+            fontSize = 13.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         if (publicId.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(
-                "ID: $publicId", color = theme.accentLight, fontSize = 13.sp,
-                fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.CenterHorizontally)
+                "ID: $publicId",
+                color = theme.accentLight,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -150,7 +214,9 @@ fun ChatInfoScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(8.dp).clip(CircleShape)
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
                     .background(if (statusText == "В сети") Color(0xFF43DD91) else theme.textSecondary)
             )
             Spacer(Modifier.width(6.dp))
@@ -160,22 +226,24 @@ fun ChatInfoScreen(
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             QuickAction("💬", "Сообщение") { onBack() }
-            QuickAction("📞", "Звонок") { Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show() }
-            QuickAction("🎥", "Видео") { Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show() }
-            QuickAction("🔍", "Поиск") { Toast.makeText(context, "Введите запрос ниже", Toast.LENGTH_SHORT).show() }
+            QuickAction("📞", "Звонок") {
+                Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show()
+            }
+            QuickAction("🎥", "Видео") {
+                Toast.makeText(context, "Позже", Toast.LENGTH_SHORT).show()
+            }
+            QuickAction("🔍", "Поиск") {
+                Toast.makeText(context, "Введите запрос в разделе ниже", Toast.LENGTH_SHORT).show()
+            }
         }
-
-        Spacer(Modifier.height(18.dp))
-        SettingsActionButton("Тема чата") { sub = "theme" }
-        Spacer(Modifier.height(8.dp))
-        SettingsActionButton("Управление чатом") { sub = "manage" }
 
         Spacer(Modifier.height(20.dp))
         ChatInfoMediaSections(
             chatRoomId = chatRoomId,
             messages = messages,
             favorites = favorites,
-            onFavoritesChanged = { favorites = it }
+            onFavoritesChanged = { favorites = it },
+            onForwardMessage = { forwardMessage = it }
         )
         Spacer(Modifier.height(30.dp))
     }
