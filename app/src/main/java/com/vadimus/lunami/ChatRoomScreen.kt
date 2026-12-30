@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +59,7 @@ fun ChatRoomScreen(
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val globalTheme = ThemeManager.currentTheme
+    val listState = rememberLazyListState()
 
     var messages by remember { mutableStateOf<List<ChatMessageUi>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
@@ -70,6 +72,7 @@ fun ChatRoomScreen(
     var chatThemeId by remember { mutableStateOf<String?>(null) }
     var menuMessageId by remember { mutableStateOf<String?>(null) }
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
+    var scrollToMessageId by remember { mutableStateOf<String?>(null) }
 
     val chatTheme: ChatTheme? = chatThemeId?.let { ChatThemeManager.get(it) }
     val bgBrush: Brush = chatTheme?.background
@@ -103,7 +106,8 @@ fun ChatRoomScreen(
                             fileSize = readLongSafeInfo(d["fileSize"]),
                             timestamp = readLongSafeInfo(d["timestamp"]),
                             forwarded = d["forwarded"] as? Boolean ?: false,
-                            read = senderId == myHardwareId && readBy.any { it != myHardwareId }
+                            read = senderId == myHardwareId && readBy.any { it != myHardwareId },
+                            readBy = readBy
                         )
                     }
                 }
@@ -114,10 +118,9 @@ fun ChatRoomScreen(
         }
     }
 
-    // Автоматическая пометка входящих сообщений как прочитанных
     LaunchedEffect(messages, isAppForeground) {
         if (!isAppForeground) return@LaunchedEffect
-        val unread = messages.filter { it.senderId != myHardwareId && !it.read && it.senderId.isNotBlank() }
+        val unread = messages.filter { it.senderId != myHardwareId && myHardwareId !in it.readBy }
         if (unread.isNotEmpty()) {
             val batch = db.batch()
             unread.forEach { msg ->
@@ -132,7 +135,16 @@ fun ChatRoomScreen(
     }
 
     if (showInfo) {
-        ChatInfoScreen(chatRoomId, chatName, myHardwareId) { showInfo = false }
+        ChatInfoScreen(
+            chatRoomId = chatRoomId,
+            chatName = chatName,
+            myHardwareId = myHardwareId,
+            onBack = { showInfo = false },
+            onOpenMessage = { id ->
+                showInfo = false
+                scrollToMessageId = id
+            }
+        )
         return
     }
     if (showTheme) {
@@ -142,6 +154,15 @@ fun ChatRoomScreen(
     if (showManage) {
         ChatManageScreen(chatRoomId, myHardwareId, { showManage = false }, onBack)
         return
+    }
+
+    LaunchedEffect(scrollToMessageId, messages) {
+        val id = scrollToMessageId ?: return@LaunchedEffect
+        val index = messages.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+            scrollToMessageId = null
+        }
     }
 
     Column(Modifier.fillMaxSize().background(bgBrush)) {
@@ -209,6 +230,7 @@ fun ChatRoomScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
