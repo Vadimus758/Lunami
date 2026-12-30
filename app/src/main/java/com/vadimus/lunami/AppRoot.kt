@@ -349,7 +349,13 @@ private fun MainAppContent() {
                             myHardwareId = myHardwareId,
                             myPublicId = myPublicId,
                             onBack = { settingsSub = "main"; currentTab = "chats" },
-                            initialSub = settingsSub
+                            initialSub = settingsSub,
+                            onOpenChat = { id, name ->
+                                settingsSub = "main"
+                                currentTab = "chats"
+                                activeChatId = id
+                                activeChatName = name
+                            }
                         )
                         "activity" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("Нет новых уведомлений", color = Color.Gray)
