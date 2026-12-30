@@ -9,7 +9,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
@@ -23,10 +22,9 @@ val Lilac: Color @Composable get() = MaterialTheme.colorScheme.secondary
 
 @Composable
 fun LunamiTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
     val preset = ThemeManager.currentTheme
-    val highContrast = SettingsPrefs.highContrast(context)
-    val fontScale = (SettingsPrefs.fontScale(context).toIntOrNull() ?: 100) / 100f
+    val highContrast = ThemeManager.highContrast
+    val fontScale = ThemeManager.fontScale
 
     val effectivePreset = if (highContrast) {
         preset.copy(
