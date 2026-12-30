@@ -47,6 +47,20 @@ object ThemeManager {
         return prefs.getString(KEY_THEME_ID, "violet") ?: "violet"
     }
 
+    fun chatThemeFor(themeId: String): String = when (themeId) {
+        "violet" -> "violet_night"
+        "blue" -> "ocean"
+        "cyan" -> "ocean"
+        "green" -> "forest"
+        "yellow" -> "amber"
+        "orange" -> "sunset"
+        "red" -> "ember"
+        "pink" -> "rose"
+        "mono" -> "mono"
+        "white" -> "graphite"
+        else -> "midnight"
+    }
+
     fun applyTheme(context: Context, themeId: String) {
         val target = presets.firstOrNull { it.id == themeId } ?: presets.first()
         currentTheme = target
@@ -56,6 +70,7 @@ object ThemeManager {
             .apply()
         if (AppIconManager.isSyncWithTheme(context)) {
             AppIconManager.applyThemeIcon(context, target.id)
+            SettingsPrefs.setDefaultChatTheme(context, chatThemeFor(target.id))
         }
     }
 
