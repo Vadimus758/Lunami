@@ -23,7 +23,8 @@ fun AdvancedSettingsScreen(
     myHardwareId: String,
     myPublicId: String,
     onBack: () -> Unit,
-    initialSub: String = "main"
+    initialSub: String = "main",
+    onOpenChat: (String, String) -> Unit = { _, _ -> }
 ) {
     var sub by remember(initialSub) { mutableStateOf(initialSub) }
     BackHandler(enabled = sub != "main") { sub = "main" }
@@ -33,6 +34,8 @@ fun AdvancedSettingsScreen(
         "recovery" -> RecoverySettingsSubScreen(myHardwareId, myPublicId) { sub = "main" }
         "notifications" -> NotificationsSettingsSubScreen { sub = "main" }
         "privacy" -> PrivacySettingsSubScreen(myHardwareId) { sub = "main" }
+        "privacy_center" -> PrivacyCenterScreen(myHardwareId, { sub = "main" })
+        "vault" -> VaultScreen(myHardwareId, { sub = "main" }, onOpenChat)
         "chat_prefs" -> ChatAndForwardSettingsSubScreen(myHardwareId) { sub = "main" }
         "devices" -> DevicesSettingsSubScreen(myHardwareId, myPublicId) { sub = "main" }
         "storage" -> StorageSettingsSubScreen { sub = "main" }
@@ -46,6 +49,8 @@ fun AdvancedSettingsScreen(
             onThemeClick = { sub = "theme" },
             onNotificationsClick = { sub = "notifications" },
             onPrivacyClick = { sub = "privacy" },
+            onPrivacyCenterClick = { sub = "privacy_center" },
+            onVaultClick = { sub = "vault" },
             onChatPrefsClick = { sub = "chat_prefs" },
             onRecoveryClick = { sub = "recovery" },
             onDevicesClick = { sub = "devices" },
@@ -65,6 +70,8 @@ fun SettingsMainScreen(
     onThemeClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onPrivacyCenterClick: () -> Unit,
+    onVaultClick: () -> Unit,
     onChatPrefsClick: () -> Unit,
     onRecoveryClick: () -> Unit,
     onDevicesClick: () -> Unit,
@@ -86,11 +93,13 @@ fun SettingsMainScreen(
         SettingsHeader("Настройки", onBack)
         Spacer(Modifier.height(18.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsRow("🎨", "Оформление и иконка", "Темы, иконка, синхронизация", onThemeClick)
+            SettingsRow("🎨", "Оформление и иконка", "Темы, иконка, синхронизация образа", onThemeClick)
             SettingsRow("🔔", "Уведомления", "Звук, вибрация, скрытие текста", onNotificationsClick)
-            SettingsRow("💬", "Чаты и пересылка", "Исчезающие, свайпы, пересылка по датам", onChatPrefsClick)
+            SettingsRow("💬", "Чаты и пересылка", "Исчезающие, свайпы, отображение, скриншоты", onChatPrefsClick)
             SettingsRow("🔒", "Конфиденциальность", "Статус «В сети», прочитано, печатает", onPrivacyClick)
-            SettingsRow("🛡️", "Блокировка приложения", "PIN, биометрия", onLockClick)
+            SettingsRow("🛡️", "Центр приватности", "Что видят другие и разрешения", onPrivacyCenterClick)
+            SettingsRow("🌙", "Лунный сейф", "Скрытые чаты с отдельным входом", onVaultClick)
+            SettingsRow("🔐", "Блокировка приложения", "PIN, биометрия", onLockClick)
             SettingsRow("🚫", "Заблокированные", "Список заблокированных", onBlockedClick)
             SettingsRow("🔑", "Ключ восстановления", "Экспорт и создание ключа", onRecoveryClick)
             SettingsRow("📱", "Устройства", "Второе устройство и сессии", onDevicesClick)
