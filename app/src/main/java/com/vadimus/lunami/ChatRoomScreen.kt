@@ -75,6 +75,7 @@ fun ChatRoomScreen(
     var showManage by remember { mutableStateOf(false) }
     var headerMenu by remember { mutableStateOf(false) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
+    var chatDisappearingSeconds by remember { mutableStateOf(0L) }
     var menuMessageId by remember { mutableStateOf<String?>(null) }
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
     var searchMode by remember { mutableStateOf(false) }
@@ -84,7 +85,11 @@ fun ChatRoomScreen(
     var forwardSingle by remember { mutableStateOf<ForwardItem?>(null) }
     var forwardBatch by remember { mutableStateOf<List<ForwardItem>?>(null) }
 
-    val chatTheme: ChatTheme? = chatThemeId?.let { ChatThemeManager.get(it) }
+    val sync = AppIconManager.isSyncWithTheme(context)
+    val defaultChatThemeId = if (sync) SettingsPrefs.getDefaultChatTheme(context) else ""
+    val effectiveChatThemeId = chatThemeId ?: defaultChatThemeId.ifBlank { null }
+    val chatTheme: ChatTheme? = effectiveChatThemeId?.let { ChatThemeManager.get(it) }
+
     val bgBrush: Brush = chatTheme?.background
         ?: Brush.verticalGradient(listOf(globalTheme.background, globalTheme.background))
     val panelColor = chatTheme?.panel ?: globalTheme.panel
@@ -95,14 +100,20 @@ fun ChatRoomScreen(
 
     DisposableEffect(chatRoomId) {
         val regChat = db.collection("chats").document(chatRoomId)
-            .addSnapshotListener { doc, _ -> chatThemeId = doc?.getString("chatTheme") }
+            .addSnapshotListener { doc, _ ->
+                chatThemeId = doc?.getString("chatTheme")
+                chatDisappearingSeconds = doc?.getLong("disappearingSeconds") ?: 0L
+            }
         val regMsg = db.collection("chats").document(chatRoomId)
             .collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snap, _ ->
                 if (snap != null) {
-                    messages = snap.documents.map { doc ->
+                    val now = System.currentTimeMillis()
+                    messages = snap.documents.mapNotNull { doc ->
                         val d = doc.data ?: emptyMap()
+                        val expiresAt = readLongSafeInfo(d["expiresAt"])
+                        if (expiresAt > 0L && expiresAt < now) return@mapNotNull null
                         val senderId = d["senderId"] as? String ?: ""
                         val readBy = (d["readBy"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
                         ChatMessageUi(
@@ -122,6 +133,12 @@ fun ChatRoomScreen(
                 }
             }
         onDispose { regChat.remove(); regMsg.remove() }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
     }
 
     LaunchedEffect(messages, isAppForeground) {
@@ -144,11 +161,17 @@ fun ChatRoomScreen(
     } else messages
 
     if (showInfo) {
-        ChatInfoScreen(chatRoomId, chatName, myHardwareId, { showInfo = false }) { id ->
-            showInfo = false
-            searchMode = true
-            searchQuery = messages.firstOrNull { it.id == id }?.text ?: ""
-        }
+        ChatInfoScreen(
+            chatRoomId = chatRoomId,
+            chatName = chatName,
+            myHardwareId = myHardwareId,
+            onBack = { showInfo = false },
+            onOpenMessage = { id ->
+                showInfo = false
+                searchMode = true
+                searchQuery = messages.firstOrNull { it.id == id }?.text ?: ""
+            }
+        )
         return
     }
     if (showTheme) {
@@ -214,7 +237,11 @@ fun ChatRoomScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).clickable { showInfo = true }) {
                     Text(chatName.ifBlank { "@user" }, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(chatTheme?.title ?: "Тема: как в приложении", color = textSecondary, fontSize = 11.sp)
+                    val subtitle = buildString {
+                        append(chatTheme?.title ?: "Тема: как в приложении")
+                        if (chatDisappearingSeconds > 0L) append(" · исчезают через ${chatDisappearingSeconds}с")
+                    }
+                    Text(subtitle, color = textSecondary, fontSize = 11.sp)
                 }
                 Box {
                     IconButton(onClick = { headerMenu = true }) {
@@ -346,13 +373,15 @@ fun ChatRoomScreen(
                 onCancelAttachment = {},
                 onSend = {
                     if (inputText.isNotBlank()) {
+                        val now = System.currentTimeMillis()
                         db.collection("chats").document(chatRoomId).collection("messages").add(
                             mapOf(
                                 "senderId" to myHardwareId,
                                 "senderName" to myRealName.ifBlank { myNickname },
                                 "text" to inputText.trim(),
-                                "timestamp" to System.currentTimeMillis(),
-                                "readBy" to emptyList<String>()
+                                "timestamp" to now,
+                                "readBy" to emptyList<String>(),
+                                "expiresAt" to if (chatDisappearingSeconds > 0L) now + chatDisappearingSeconds * 1000L else 0L
                             )
                         )
                         inputText = ""
