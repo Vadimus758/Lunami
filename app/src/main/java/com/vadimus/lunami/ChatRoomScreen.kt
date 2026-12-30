@@ -19,9 +19,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -38,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,16 +68,19 @@ fun ChatRoomScreen(
 
     var messages by remember { mutableStateOf<List<ChatMessageUi>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
-    var forwardTarget by remember { mutableStateOf<ForwardItem?>(null) }
     var showInfo by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
     var showManage by remember { mutableStateOf(false) }
-    var showForwardWhole by remember { mutableStateOf(false) }
     var headerMenu by remember { mutableStateOf(false) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
     var menuMessageId by remember { mutableStateOf<String?>(null) }
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
-    var scrollToMessageId by remember { mutableStateOf<String?>(null) }
+    var searchMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var forwardSingle by remember { mutableStateOf<ForwardItem?>(null) }
+    var forwardBatch by remember { mutableStateOf<List<ForwardItem>?>(null) }
 
     val chatTheme: ChatTheme? = chatThemeId?.let { ChatThemeManager.get(it) }
     val bgBrush: Brush = chatTheme?.background
@@ -98,8 +106,7 @@ fun ChatRoomScreen(
                         ChatMessageUi(
                             id = doc.id,
                             senderId = senderId,
-                            senderName = (d["senderName"] as? String)
-                                ?: (d["senderNickname"] as? String) ?: "",
+                            senderName = (d["senderName"] as? String) ?: (d["senderNickname"] as? String) ?: "",
                             text = d["text"] as? String ?: "",
                             fileName = d["fileName"] as? String ?: "",
                             fileUrl = d["fileUrl"] as? String ?: "",
@@ -112,10 +119,7 @@ fun ChatRoomScreen(
                     }
                 }
             }
-        onDispose {
-            regChat.remove()
-            regMsg.remove()
-        }
+        onDispose { regChat.remove(); regMsg.remove() }
     }
 
     LaunchedEffect(messages, isAppForeground) {
@@ -125,8 +129,7 @@ fun ChatRoomScreen(
             val batch = db.batch()
             unread.forEach { msg ->
                 batch.update(
-                    db.collection("chats").document(chatRoomId)
-                        .collection("messages").document(msg.id),
+                    db.collection("chats").document(chatRoomId).collection("messages").document(msg.id),
                     "readBy", FieldValue.arrayUnion(myHardwareId)
                 )
             }
@@ -134,17 +137,16 @@ fun ChatRoomScreen(
         }
     }
 
+    val displayed = if (searchMode && searchQuery.isNotBlank()) {
+        messages.filter { it.text.contains(searchQuery, true) || it.fileName.contains(searchQuery, true) }
+    } else messages
+
     if (showInfo) {
-        ChatInfoScreen(
-            chatRoomId = chatRoomId,
-            chatName = chatName,
-            myHardwareId = myHardwareId,
-            onBack = { showInfo = false },
-            onOpenMessage = { id ->
-                showInfo = false
-                scrollToMessageId = id
-            }
-        )
+        ChatInfoScreen(chatRoomId, chatName, myHardwareId, { showInfo = false }) { id ->
+            showInfo = false
+            searchMode = true
+            searchQuery = messages.firstOrNull { it.id == id }?.text ?: ""
+        }
         return
     }
     if (showTheme) {
@@ -156,75 +158,81 @@ fun ChatRoomScreen(
         return
     }
 
-    LaunchedEffect(scrollToMessageId, messages) {
-        val id = scrollToMessageId ?: return@LaunchedEffect
-        val index = messages.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            listState.animateScrollToItem(index)
-            scrollToMessageId = null
-        }
-    }
-
     Column(Modifier.fillMaxSize().background(bgBrush)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(panelColor)
-                .border(1.dp, borderColor)
-                .clickable { showInfo = true }
+            modifier = Modifier.fillMaxWidth().background(panelColor).border(1.dp, borderColor)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LunveilBackButton(onClick = onBack, chatTheme = chatTheme)
+            LunveilBackButton(
+                onClick = {
+                    when {
+                        selectionMode -> { selectionMode = false; selectedIds = emptySet() }
+                        searchMode -> { searchMode = false; searchQuery = "" }
+                        else -> onBack()
+                    }
+                },
+                chatTheme = chatTheme
+            )
             Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier.size(38.dp).clip(CircleShape)
-                    .background(chatTheme?.bubbleOther ?: globalTheme.raised),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Person, null, tint = accentLight)
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    chatName.ifBlank { "@user" },
-                    color = textPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                Text(
-                    text = chatTheme?.title ?: "Тема: как в приложении",
-                    color = textSecondary,
-                    fontSize = 11.sp
-                )
-            }
-            Box {
-                IconButton(onClick = { headerMenu = true }) {
-                    Icon(Icons.Default.MoreVert, "Меню чата", tint = textPrimary)
+
+            if (selectionMode) {
+                Text("Выбрано: ${selectedIds.size}", color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            } else if (searchMode) {
+                Row(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        .background(panelColor).border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, null, tint = textSecondary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                        textStyle = TextStyle(color = textPrimary, fontSize = 14.sp),
+                        singleLine = true,
+                        cursorBrush = SolidColor(accentLight),
+                        decorationBox = { inner ->
+                            if (searchQuery.isEmpty()) Text("Поиск по сообщениям...", color = textSecondary, fontSize = 14.sp)
+                            inner()
+                        }
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Close, "Очистить", tint = textSecondary, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
-                DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
-                    DropdownMenuItem(text = { Text("Информация о чате") }, onClick = {
-                        headerMenu = false; showInfo = true
-                    })
-                    DropdownMenuItem(text = { Text("Тема чата") }, onClick = {
-                        headerMenu = false; showTheme = true
-                    })
-                    DropdownMenuItem(text = { Text("Управление чатом") }, onClick = {
-                        headerMenu = false; showManage = true
-                    })
-                    DropdownMenuItem(text = { Text("Переслать чат / фрагмент") }, onClick = {
-                        headerMenu = false; showForwardWhole = true
-                    })
-                    DropdownMenuItem(text = { Text("Закрепить / открепить") }, onClick = {
-                        headerMenu = false
-                        SettingsPrefs.togglePinnedChat(context, chatRoomId)
-                        Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
-                    })
-                    DropdownMenuItem(text = { Text("В архив / из архива") }, onClick = {
-                        headerMenu = false
-                        SettingsPrefs.toggleArchivedChat(context, chatRoomId)
-                        Toast.makeText(context, "Архив переключён", Toast.LENGTH_SHORT).show()
-                    })
+            } else {
+                Box(Modifier.size(38.dp).clip(CircleShape).background(chatTheme?.bubbleOther ?: globalTheme.raised), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Person, null, tint = accentLight)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).clickable { showInfo = true }) {
+                    Text(chatName.ifBlank { "@user" }, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(chatTheme?.title ?: "Тема: как в приложении", color = textSecondary, fontSize = 11.sp)
+                }
+                Box {
+                    IconButton(onClick = { headerMenu = true }) {
+                        Icon(Icons.Default.MoreVert, "Меню чата", tint = textPrimary)
+                    }
+                    DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
+                        DropdownMenuItem(text = { Text("Поиск") }, onClick = { headerMenu = false; searchMode = true })
+                        DropdownMenuItem(text = { Text("Тема чата") }, onClick = { headerMenu = false; showTheme = true })
+                        DropdownMenuItem(text = { Text("Управление чатом") }, onClick = { headerMenu = false; showManage = true })
+                        DropdownMenuItem(text = { Text("Закрепить / открепить") }, onClick = {
+                            headerMenu = false
+                            SettingsPrefs.togglePinnedChat(context, chatRoomId)
+                            Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
+                        })
+                        DropdownMenuItem(text = { Text("В архив / из архива") }, onClick = {
+                            headerMenu = false
+                            SettingsPrefs.toggleArchivedChat(context, chatRoomId)
+                            Toast.makeText(context, "Архив переключён", Toast.LENGTH_SHORT).show()
+                        })
+                    }
                 }
             }
         }
@@ -234,21 +242,17 @@ fun ChatRoomScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            itemsIndexed(messages, key = { _, m -> m.id.ifBlank { m.hashCode().toString() } }) { index, msg ->
-                val prevTs = if (index > 0) messages[index - 1].timestamp else 0L
+            itemsIndexed(displayed, key = { _, m -> m.id.ifBlank { m.hashCode().toString() } }) { index, msg ->
+                val prevTs = if (index > 0) displayed[index - 1].timestamp else 0L
                 val showDate = index == 0 || chatFormatDate(prevTs) != chatFormatDate(msg.timestamp)
                 Column {
                     if (showDate && msg.timestamp > 0L) {
-                        Box(
-                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 text = chatFormatDate(msg.timestamp),
                                 color = textSecondary,
                                 fontSize = 11.sp,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp))
                                     .background(panelColor.copy(alpha = 0.8f))
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             )
@@ -262,10 +266,20 @@ fun ChatRoomScreen(
                         globalTheme = globalTheme,
                         isFavorite = msg.id in favorites,
                         menuExpanded = menuMessageId == msg.id,
+                        selectionMode = selectionMode,
+                        selected = msg.id in selectedIds,
                         onDismissMenu = { menuMessageId = null },
                         onOpenMenu = { menuMessageId = msg.id },
+                        onToggleSelect = {
+                            selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
+                        },
+                        onStartSelection = {
+                            selectionMode = true
+                            selectedIds = setOf(msg.id)
+                            menuMessageId = null
+                        },
                         onForward = {
-                            forwardTarget = ForwardItem(
+                            forwardSingle = ForwardItem(
                                 id = msg.id,
                                 senderName = msg.senderName,
                                 text = msg.text,
@@ -285,20 +299,52 @@ fun ChatRoomScreen(
             }
         }
 
-        ChatInputBar(
-            inputText = inputText,
-            onValueChange = { inputText = it },
-            onAttachClick = {},
-            isUploading = false,
-            replyTo = null,
-            onCancelReply = {},
-            pendingAttachment = null,
-            onCancelAttachment = {},
-            onSend = {
-                if (inputText.isNotBlank()) {
-                    db.collection("chats").document(chatRoomId)
-                        .collection("messages")
-                        .add(
+        if (selectionMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(panelColor).border(1.dp, borderColor)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Переслать выбранные (${selectedIds.size})",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(globalTheme.accent)
+                        .clickable {
+                            val items = messages.filter { it.id in selectedIds }.map {
+                                ForwardItem(it.id, it.senderName, it.text, it.fileName, it.fileUrl, it.timestamp)
+                            }
+                            if (items.isNotEmpty()) forwardBatch = items
+                            selectionMode = false
+                            selectedIds = emptySet()
+                        }
+                        .padding(vertical = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Text(
+                    "Отмена",
+                    color = textSecondary,
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                        .clickable { selectionMode = false; selectedIds = emptySet() }
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                )
+            }
+        } else {
+            ChatInputBar(
+                inputText = inputText,
+                onValueChange = { inputText = it },
+                onAttachClick = {},
+                isUploading = false,
+                replyTo = null,
+                onCancelReply = {},
+                pendingAttachment = null,
+                onCancelAttachment = {},
+                onSend = {
+                    if (inputText.isNotBlank()) {
+                        db.collection("chats").document(chatRoomId).collection("messages").add(
                             mapOf(
                                 "senderId" to myHardwareId,
                                 "senderName" to myRealName.ifBlank { myNickname },
@@ -307,27 +353,26 @@ fun ChatRoomScreen(
                                 "readBy" to emptyList<String>()
                             )
                         )
-                    inputText = ""
-                }
-            },
-            chatTheme = chatTheme
-        )
+                        inputText = ""
+                    }
+                },
+                chatTheme = chatTheme
+            )
+        }
     }
 
-    if (showForwardWhole) {
-        ForwardSelectionDialog(
-            sourceChatId = chatRoomId,
-            singleMessage = null,
+    forwardSingle?.let { item ->
+        ForwardTargetDialog(
+            items = listOf(item),
             myHardwareId = myHardwareId,
-            onDismiss = { showForwardWhole = false }
+            onDismiss = { forwardSingle = null }
         )
     }
-    forwardTarget?.let { target ->
-        ForwardSelectionDialog(
-            sourceChatId = null,
-            singleMessage = target,
+    forwardBatch?.let { items ->
+        ForwardTargetDialog(
+            items = items,
             myHardwareId = myHardwareId,
-            onDismiss = { forwardTarget = null }
+            onDismiss = { forwardBatch = null }
         )
     }
 }
