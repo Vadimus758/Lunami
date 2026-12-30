@@ -18,11 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -83,6 +82,23 @@ fun CrescentTick(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun SelectionCircle(selected: Boolean, accentLight: Color, textSecondary: Color) {
+    Box(
+        modifier = Modifier
+            .padding(end = 8.dp)
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (selected) accentLight else Color.Transparent)
+            .border(1.5.dp, if (selected) accentLight else textSecondary, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Text("✓", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatMessageBubble(
@@ -120,12 +136,7 @@ fun ChatMessageBubble(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selectionMode) {
-            Icon(
-                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (selected) accentLight else textSecondary,
-                modifier = Modifier.padding(end = 8.dp).size(22.dp)
-            )
+            SelectionCircle(selected = selected, accentLight = accentLight, textSecondary = textSecondary)
         }
         Box {
             Column(
