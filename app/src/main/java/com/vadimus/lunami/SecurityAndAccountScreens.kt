@@ -49,8 +49,11 @@ fun AppLockSettingsSubScreen(onBack: () -> Unit) {
     var autoLock by remember { mutableStateOf(SettingsPrefs.getAutoLockMinutes(context)) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Блокировка приложения", onBack)
         Spacer(Modifier.height(18.dp))
@@ -99,8 +102,11 @@ fun BlockedUsersSubScreen(onBack: () -> Unit) {
     var newId by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Заблокированные", onBack)
         Spacer(Modifier.height(18.dp))
@@ -122,7 +128,9 @@ fun BlockedUsersSubScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         blocked.forEach { id ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(theme.panel)
                     .padding(12.dp),
@@ -152,8 +160,11 @@ fun RecoverySettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: 
     var generatedKey by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Ключ восстановления", onBack)
         Spacer(Modifier.height(18.dp))
@@ -194,8 +205,11 @@ fun AccountTransferSubScreen(myHardwareId: String, myPublicId: String, onBack: (
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Перенос аккаунта", onBack)
         Spacer(Modifier.height(18.dp))
@@ -230,8 +244,11 @@ fun StorageSettingsSubScreen(onBack: () -> Unit) {
     DisposableEffect(Unit) { updateCacheInfo(); onDispose {} }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Память и хранилище", onBack)
         Spacer(Modifier.height(18.dp))
@@ -254,27 +271,30 @@ fun StorageSettingsSubScreen(onBack: () -> Unit) {
 fun AccessibilitySettingsSubScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
-    var fontScale by remember { mutableStateOf(SettingsPrefs.fontScale(context)) }
-    var contrast by remember { mutableStateOf(SettingsPrefs.highContrast(context)) }
+    var fontScale by remember { mutableStateOf(ThemeManager.fontScale) }
+    var contrast by remember { mutableStateOf(ThemeManager.highContrast) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(theme.background)
-            .verticalScroll(rememberScrollState()).padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(theme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
         SettingsHeader("Доступность", onBack)
         Spacer(Modifier.height(18.dp))
-        SettingsRow("🔠", "Размер текста", "Текущий: $fontScale%") {
-            fontScale = when (fontScale) {
-                "100" -> "115"
-                "115" -> "130"
-                else -> "100"
+        SettingsRow("🔠", "Размер текста", "Текущий: ${(fontScale * 100).toInt()}%") {
+            fontScale = when {
+                fontScale < 1.1f -> 1.15f
+                fontScale < 1.25f -> 1.3f
+                else -> 1.0f
             }
-            SettingsPrefs.setString(context, "font_scale", fontScale)
+            ThemeManager.setFontScale(context, fontScale)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Повышенный контраст", "Усилить границы и контраст", contrast) {
             contrast = it
-            SettingsPrefs.setBool(context, "high_contrast", it)
+            ThemeManager.setHighContrast(context, it)
         }
     }
 }
