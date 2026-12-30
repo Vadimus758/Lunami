@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -89,9 +90,11 @@ private fun MainAppContent() {
     var activeChatName by remember { mutableStateOf("") }
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+    var showVault by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
         when {
+            showVault -> showVault = false
             showRecoveryKey -> showRecoveryKey = false
             showCreateSheet -> showCreateSheet = false
             activeChatId != null -> activeChatId = null
@@ -220,6 +223,19 @@ private fun MainAppContent() {
             }
     }
 
+    if (showVault) {
+        VaultScreen(
+            myHardwareId = myHardwareId,
+            onBack = { showVault = false },
+            onOpenChat = { id, name ->
+                showVault = false
+                activeChatId = id
+                activeChatName = name
+            }
+        )
+        return
+    }
+
     if (showRecoveryKey) {
         Box(Modifier.fillMaxSize().background(theme.background)) {
             RecoveryKeyDisplayScreen(key = recoveryKey, onDone = { showRecoveryKey = false })
@@ -300,6 +316,9 @@ private fun MainAppContent() {
                             }
                         },
                         actions = {
+                            IconButton(onClick = { showVault = true }) {
+                                Icon(Icons.Default.Lock, "Лунный сейф", tint = Color.White)
+                            }
                             IconButton(onClick = { currentTab = "search" }) {
                                 Icon(Icons.Default.Search, "Поиск", tint = Color.White)
                             }
