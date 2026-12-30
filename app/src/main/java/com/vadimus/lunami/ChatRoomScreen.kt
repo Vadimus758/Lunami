@@ -84,11 +84,14 @@ fun ChatRoomScreen(
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var forwardSingle by remember { mutableStateOf<ForwardItem?>(null) }
     var forwardBatch by remember { mutableStateOf<List<ForwardItem>?>(null) }
+    var displayName by remember { mutableStateOf(chatName) }
+    var otherStatus by remember { mutableStateOf("") }
 
     val sync = AppIconManager.isSyncWithTheme(context)
     val defaultChatThemeId = if (sync) SettingsPrefs.getDefaultChatTheme(context) else ""
     val effectiveChatThemeId = chatThemeId ?: defaultChatThemeId.ifBlank { null }
     val chatTheme: ChatTheme? = effectiveChatThemeId?.let { ChatThemeManager.get(it) }
+    val tickStyle = ThemeManager.tickStyle
 
     val bgBrush: Brush = chatTheme?.background
         ?: Brush.verticalGradient(listOf(globalTheme.background, globalTheme.background))
@@ -135,6 +138,29 @@ fun ChatRoomScreen(
         onDispose { regChat.remove(); regMsg.remove() }
     }
 
+    LaunchedEffect(chatRoomId) {
+        db.collection("chats").document(chatRoomId).get().addOnSuccessListener { doc ->
+            val participants = doc.get("participants") as? List<*>
+            val other = participants?.mapNotNull { it as? String }?.firstOrNull { it != myHardwareId }
+            if (other != null) {
+                db.collection("users").document(other).get().addOnSuccessListener { u ->
+                    val nick = u.getString("nickname") ?: ""
+                    val real = u.getString("realName") ?: ""
+                    val pub = u.getString("publicId") ?: ""
+                    displayName = real.ifBlank { nick }.ifBlank { pub }.ifBlank { chatName.ifBlank { "@user" } }
+                    val online = u.getBoolean("isOnline") ?: false
+                    val mode = u.getString("statusMode") ?: "online"
+                    val lastSeen = readLongSafeInfo(u.get("lastSeen"))
+                    otherStatus = when (mode) {
+                        "hidden" -> "Скрыто"
+                        "recent" -> "Недавно"
+                        else -> if (online) "В сети" else getStatusText(false, lastSeen, false)
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.scrollToItem(messages.lastIndex)
@@ -163,7 +189,7 @@ fun ChatRoomScreen(
     if (showInfo) {
         ChatInfoScreen(
             chatRoomId = chatRoomId,
-            chatName = chatName,
+            chatName = displayName,
             myHardwareId = myHardwareId,
             onBack = { showInfo = false },
             onOpenMessage = { id ->
@@ -236,12 +262,10 @@ fun ChatRoomScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).clickable { showInfo = true }) {
-                    Text(chatName.ifBlank { "@user" }, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    val subtitle = buildString {
-                        append(chatTheme?.title ?: "Тема: как в приложении")
-                        if (chatDisappearingSeconds > 0L) append(" · исчезают через ${chatDisappearingSeconds}с")
+                    Text(displayName.ifBlank { "@user" }, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (otherStatus.isNotBlank()) {
+                        Text(otherStatus, color = textSecondary, fontSize = 11.sp)
                     }
-                    Text(subtitle, color = textSecondary, fontSize = 11.sp)
                 }
                 Box {
                     IconButton(onClick = { headerMenu = true }) {
@@ -297,6 +321,7 @@ fun ChatRoomScreen(
                         menuExpanded = menuMessageId == msg.id,
                         selectionMode = selectionMode,
                         selected = msg.id in selectedIds,
+                        tickStyle = tickStyle,
                         onDismissMenu = { menuMessageId = null },
                         onOpenMenu = { menuMessageId = msg.id },
                         onToggleSelect = {
@@ -378,32 +403,4 @@ fun ChatRoomScreen(
                             mapOf(
                                 "senderId" to myHardwareId,
                                 "senderName" to myRealName.ifBlank { myNickname },
-                                "text" to inputText.trim(),
-                                "timestamp" to now,
-                                "readBy" to emptyList<String>(),
-                                "expiresAt" to if (chatDisappearingSeconds > 0L) now + chatDisappearingSeconds * 1000L else 0L
-                            )
-                        )
-                        inputText = ""
-                    }
-                },
-                chatTheme = chatTheme
-            )
-        }
-    }
-
-    forwardSingle?.let { item ->
-        ForwardTargetDialog(
-            items = listOf(item),
-            myHardwareId = myHardwareId,
-            onDismiss = { forwardSingle = null }
-        )
-    }
-    forwardBatch?.let { items ->
-        ForwardTargetDialog(
-            items = items,
-            myHardwareId = myHardwareId,
-            onDismiss = { forwardBatch = null }
-        )
-    }
-}
+                                "text" to inpu
