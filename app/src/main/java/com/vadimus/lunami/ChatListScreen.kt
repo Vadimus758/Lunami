@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -37,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 
-private data class ChatItem(
+private data class ChatListEntry(
     val id: String,
     val name: String,
     val lastMessage: String,
@@ -61,7 +62,7 @@ fun ChatListScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
 
-    var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
+    var chats by remember { mutableStateOf<List<ChatListEntry>>(emptyList()) }
     val vault = SettingsPrefs.getVaultChats(context)
     val archived = SettingsPrefs.getArchivedChats(context)
     val pinned = SettingsPrefs.getPinnedChats(context)
@@ -75,7 +76,7 @@ fun ChatListScreen(
                     chats = snap.documents.map { doc ->
                         val d = doc.data ?: emptyMap()
                         val unreadMap = d["unreadCounts"] as? Map<*, *>
-                        ChatItem(
+                        ChatListEntry(
                             id = doc.id,
                             name = (d["name"] as? String)
                                 ?: (d["chatName"] as? String)
@@ -93,7 +94,7 @@ fun ChatListScreen(
     val visible = chats
         .filter { it.id !in vault && it.id !in archived }
         .sortedWith(
-            compareByDescending<ChatItem> { it.id in pinned }
+            compareByDescending<ChatListEntry> { it.id in pinned }
                 .thenByDescending { it.time }
         )
 
@@ -108,7 +109,7 @@ fun ChatListScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)
+            contentPadding = PaddingValues(12.dp)
         ) {
             items(visible, key = { it.id }) { chat ->
                 ChatListRow(chat, theme) { onChatClick(chat.id, chat.name) }
@@ -118,7 +119,7 @@ fun ChatListScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)
+            contentPadding = PaddingValues(12.dp)
         ) {
             items(visible.chunked(2)) { row ->
                 Row(
@@ -142,7 +143,7 @@ fun ChatListScreen(
 
 @Composable
 private fun ChatListRow(
-    chat: ChatItem,
+    chat: ChatListEntry,
     theme: ThemePreset,
     onClick: () -> Unit
 ) {
@@ -205,7 +206,7 @@ private fun ChatListRow(
 
 @Composable
 private fun ChatGridCard(
-    chat: ChatItem,
+    chat: ChatListEntry,
     theme: ThemePreset,
     square: Boolean,
     modifier: Modifier = Modifier,
