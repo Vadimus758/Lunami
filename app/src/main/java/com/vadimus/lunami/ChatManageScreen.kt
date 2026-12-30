@@ -2,10 +2,20 @@ package com.vadimus.lunami
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -21,6 +31,15 @@ fun ChatManageScreen(
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
+    var disappearing by remember { mutableStateOf(0L) }
+    var inVault by remember { mutableStateOf(chatRoomId in SettingsPrefs.getVaultChats(context)) }
+
+    LaunchedEffect(chatRoomId) {
+        db.collection("chats").document(chatRoomId).get()
+            .addOnSuccessListener { doc ->
+                disappearing = doc.getLong("disappearingSeconds") ?: 0L
+            }
+    }
 
     Column(
         modifier = Modifier
@@ -31,6 +50,37 @@ fun ChatManageScreen(
     ) {
         SettingsHeader("Управление чатом", onBack)
         Spacer(Modifier.height(14.dp))
+
+        SettingsActionButton(
+            text = "Исчезающие сообщения: " + when {
+                disappearing == 0L -> "выкл"
+                disappearing < 60L -> "${disappearing} сек"
+                disappearing < 3600L -> "${disappearing / 60} мин"
+                else -> "${disappearing / 3600} ч"
+            }
+        ) {
+            val next = when (disappearing) {
+                0L -> 60L
+                60L -> 300L
+                300L -> 3600L
+                3600L -> 86400L
+                else -> 0L
+            }
+            disappearing = next
+            db.collection("chats").document(chatRoomId)
+                .update("disappearingSeconds", next)
+            Toast.makeText(context, "Таймер обновлён", Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.height(8.dp))
+
+        SettingsActionButton(
+            text = if (inVault) "Убрать из Лунного сейфа" else "Скрыть в Лунный сейф"
+        ) {
+            SettingsPrefs.toggleVaultChat(context, chatRoomId)
+            inVault = chatRoomId in SettingsPrefs.getVaultChats(context)
+            Toast.makeText(context, if (inVault) "Чат скрыт в сейф" else "Чат возвращён", Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.height(8.dp))
 
         SettingsActionButton("Закрепить / открепить") {
             SettingsPrefs.togglePinnedChat(context, chatRoomId)
