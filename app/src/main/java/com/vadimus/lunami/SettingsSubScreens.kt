@@ -96,23 +96,44 @@ fun PrivacySettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
         onDispose { reg.remove() }
     }
 
+    fun setStatus(mode: String) {
+        statusMode = mode
+        db.collection("users").document(myHardwareId)
+            .set(mapOf("statusMode" to mode, "isInvisible" to (mode == "hidden")), SetOptions.merge())
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().background(theme.background)
             .verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         SettingsHeader("Конфиденциальность", onBack)
         Spacer(Modifier.height(18.dp))
-        SettingsRow("🟢", "Статус «В сети»", "Нажми, чтобы переключить: $statusMode") {
-            val next = when (statusMode) {
-                "online" -> "recent"
-                "recent" -> "hidden"
-                else -> "online"
-            }
-            statusMode = next
-            db.collection("users").document(myHardwareId)
-                .set(mapOf("statusMode" to next, "isInvisible" to (next == "hidden")), SetOptions.merge())
-        }
-        Spacer(Modifier.height(10.dp))
+
+        Text("Статус «В сети»", color = theme.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(8.dp))
+
+        StatusModeOption(
+            title = "В сети",
+            description = "Другие видят зелёную точку и что вы сейчас в сети.",
+            selected = statusMode == "online",
+            onClick = { setStatus("online") }
+        )
+        Spacer(Modifier.height(8.dp))
+        StatusModeOption(
+            title = "Недавно",
+            description = "Другие видят, что вы были недавно, но точное время скрыто.",
+            selected = statusMode == "recent",
+            onClick = { setStatus("recent") }
+        )
+        Spacer(Modifier.height(8.dp))
+        StatusModeOption(
+            title = "Скрыто",
+            description = "Другие не видят ваш статус и время последнего визита.",
+            selected = statusMode == "hidden",
+            onClick = { setStatus("hidden") }
+        )
+
+        Spacer(Modifier.height(18.dp))
         SettingsSwitchRow("Отметки «Прочитано»", "Показывать собеседнику прочтение", readReceipts) {
             readReceipts = it
             SettingsPrefs.setBool(context, "read_receipts", it)
@@ -122,6 +143,44 @@ fun PrivacySettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
             typing = it
             SettingsPrefs.setBool(context, "typing_indicator", it)
         }
+    }
+}
+
+@Composable
+private fun StatusModeOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val theme = ThemeManager.currentTheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) theme.accent.copy(alpha = 0.18f) else theme.raised.copy(alpha = 0.4f))
+            .border(
+                1.dp,
+                if (selected) theme.accent else theme.accent.copy(alpha = 0.15f),
+                RoundedCornerShape(16.dp)
+            )
+            .clickable { onClick() }
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                color = theme.textPrimary,
+                fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f)
+            )
+            if (selected) {
+                Text("✓", color = theme.accentLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(description, color = theme.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
     }
 }
 
@@ -141,35 +200,25 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     ) {
         SettingsHeader("Чаты и пересылка", onBack)
         Spacer(Modifier.height(18.dp))
-
         SettingsRow("⏳", "Исчезающие сообщения", "Таймер: ${if (disappearing == "0") "выкл" else "$disappearing сек"}") {
-            disappearing = when (disappearing) {
-                "0" -> "60"
-                "60" -> "300"
-                "300" -> "3600"
-                else -> "0"
-            }
+            disappearing = when (disappearing) { "0" -> "60"; "60" -> "300"; "300" -> "3600"; else -> "0" }
             SettingsPrefs.setString(context, "disappearing_seconds", disappearing)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Запрет сохранения фото", "Не сохранять фото автоматически в галерею", preventSave) {
-            preventSave = it
-            SettingsPrefs.setBool(context, "prevent_gallery_save", it)
+            preventSave = it; SettingsPrefs.setBool(context, "prevent_gallery_save", it)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Автовоспроизведение GIF", "Запускать GIF автоматически", autoplayGif) {
-            autoplayGif = it
-            SettingsPrefs.setBool(context, "autoplay_gif", it)
+            autoplayGif = it; SettingsPrefs.setBool(context, "autoplay_gif", it)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Свайпы в чате", "Свайп для ответа на сообщение", swipeReply) {
-            swipeReply = it
-            SettingsPrefs.setBool(context, "swipe_reply", it)
+            swipeReply = it; SettingsPrefs.setBool(context, "swipe_reply", it)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Пересылка с медиа", "Включать фото и файлы при пересылке", includeMedia) {
-            includeMedia = it
-            SettingsPrefs.setBool(context, "forward_include_media", it)
+            includeMedia = it; SettingsPrefs.setBool(context, "forward_include_media", it)
         }
     }
 }
@@ -203,14 +252,11 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = theme.accent)
-            ) {
-                Text("Сбросить вход на этом устройстве", color = Color.White, fontWeight = FontWeight.Bold)
-            }
+            ) { Text("Сбросить вход на этом устройстве", color = Color.White, fontWeight = FontWeight.Bold) }
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(theme.panel)
-                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(18.dp))
+                    .background(theme.panel).border(1.dp, Color(0xFFEF4444), RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
                 Text("Точно сбросить вход?", color = theme.textPrimary, fontWeight = FontWeight.SemiBold)
@@ -218,8 +264,7 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { confirmReset = false },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = theme.raised)
                     ) { Text("Отмена", color = theme.textPrimary) }
                     Button(
@@ -228,8 +273,7 @@ fun DevicesSettingsSubScreen(myHardwareId: String, myPublicId: String, onBack: (
                             Toast.makeText(context, "Вход сброшен", Toast.LENGTH_SHORT).show()
                             (context as? Activity)?.recreate()
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
                     ) { Text("Сбросить", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
@@ -249,8 +293,7 @@ fun AboutSettingsSubScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(theme.panel)
-                .border(1.dp, theme.accent.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
+                .background(theme.panel).border(1.dp, theme.accent.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -258,11 +301,7 @@ fun AboutSettingsSubScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text("Версия 1.0.0", color = theme.accentLight, fontSize = 14.sp)
             Spacer(Modifier.height(14.dp))
-            Text(
-                text = "Мессенджер без обязательной регистрации.",
-                color = theme.textSecondary,
-                fontSize = 13.sp
-            )
+            Text("Мессенджер без обязательной регистрации.", color = theme.textSecondary, fontSize = 13.sp)
         }
     }
 }
