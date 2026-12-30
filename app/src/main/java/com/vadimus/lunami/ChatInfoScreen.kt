@@ -33,7 +33,8 @@ fun ChatInfoScreen(
     chatRoomId: String,
     chatName: String,
     myHardwareId: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
@@ -41,7 +42,6 @@ fun ChatInfoScreen(
 
     var sub by remember { mutableStateOf("info") }
     var menuExpanded by remember { mutableStateOf(false) }
-    var forwardMessage by remember { mutableStateOf<InfoMessage?>(null) }
     var messages by remember { mutableStateOf<List<InfoMessage>>(emptyList()) }
     var otherUser by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
@@ -90,23 +90,6 @@ fun ChatInfoScreen(
             onExitChat = onBack
         )
         return
-    }
-
-    if (forwardMessage != null) {
-        val m = forwardMessage!!
-        ForwardSelectionDialog(
-            sourceChatId = null,
-            singleMessage = ForwardItem(
-                id = m.id,
-                senderName = m.senderName,
-                text = m.text,
-                fileName = m.fileName,
-                fileUrl = m.fileUrl,
-                timestamp = m.timestamp
-            ),
-            myHardwareId = myHardwareId,
-            onDismiss = { forwardMessage = null }
-        )
     }
 
     val nickname = otherUser?.get("nickname") as? String ?: chatName.ifBlank { "@user" }
@@ -243,7 +226,7 @@ fun ChatInfoScreen(
             messages = messages,
             favorites = favorites,
             onFavoritesChanged = { favorites = it },
-            onForwardMessage = { forwardMessage = it }
+            onOpenMessage = { msg -> onOpenMessage(msg.id) }
         )
         Spacer(Modifier.height(30.dp))
     }
