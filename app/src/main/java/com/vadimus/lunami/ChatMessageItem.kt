@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,7 +52,8 @@ data class ChatMessageUi(
     val fileSize: Long,
     val timestamp: Long,
     val forwarded: Boolean,
-    val read: Boolean
+    val read: Boolean,
+    val readBy: List<String> = emptyList()
 )
 
 fun chatFormatTime(ts: Long): String =
@@ -76,7 +78,7 @@ fun CrescentTick(color: Color, modifier: Modifier = Modifier) {
             addOval(Rect(0f, 0f, w, h))
         }
         val inner = Path().apply {
-            addOval(Rect(w * 0.32f, -h * 0.05f, w * 1.05f, h * 0.95f))
+            addOval(Rect(w * 0.34f, h * 0.08f, w * 1.06f, h * 0.92f))
         }
         val crescent = Path.combine(PathOperation.Difference, outer, inner)
         drawPath(crescent, color)
@@ -136,10 +138,10 @@ fun ChatMessageBubble(
                     AsyncImage(
                         model = msg.fileUrl,
                         contentDescription = msg.fileName,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .width(210.dp)
-                            .height(170.dp)
+                            .widthIn(max = 220.dp)
+                            .heightIn(max = 220.dp)
                             .clip(RoundedCornerShape(12.dp))
                     )
                     if (msg.text.isNotBlank()) {
