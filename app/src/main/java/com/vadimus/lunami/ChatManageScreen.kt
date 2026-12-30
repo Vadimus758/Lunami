@@ -21,16 +21,6 @@ fun ChatManageScreen(
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
-    var showForward by remember { mutableStateOf(false) }
-
-    if (showForward) {
-        ForwardSelectionDialog(
-            sourceChatId = chatRoomId,
-            singleMessage = null,
-            myHardwareId = myHardwareId,
-            onDismiss = { showForward = false }
-        )
-    }
 
     Column(
         modifier = Modifier
@@ -42,8 +32,6 @@ fun ChatManageScreen(
         SettingsHeader("Управление чатом", onBack)
         Spacer(Modifier.height(14.dp))
 
-        SettingsActionButton("Переслать чат / фрагмент") { showForward = true }
-        Spacer(Modifier.height(8.dp))
         SettingsActionButton("Закрепить / открепить") {
             SettingsPrefs.togglePinnedChat(context, chatRoomId)
             Toast.makeText(context, "Закрепление переключено", Toast.LENGTH_SHORT).show()
