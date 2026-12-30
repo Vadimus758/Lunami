@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -42,23 +44,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
-private val SendMonochromeFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0f, 0f, 0f, 0f, 255f,
-            0f, 0f, 0f, 0f, 255f,
-            0f, 0f, 0f, 0f, 255f,
-            0.3f, 0.59f, 0.11f, 0f, 0f
-        )
-    )
-)
-
 @Composable
-private fun SendIcon(active: Boolean, modifier: Modifier = Modifier) {
+private fun SendIcon(active: Boolean, chatTheme: ChatTheme?, modifier: Modifier = Modifier) {
+    val global = ThemeManager.currentTheme
+    val surface = chatTheme?.bubbleOther ?: global.raised
+    val useWhite = surface.luminance() < 0.5f
+    val rgb = if (useWhite) 255f else 0f
+    val filter = remember(useWhite) {
+        ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    0f, 0f, 0f, 0f, rgb,
+                    0f, 0f, 0f, 0f, rgb,
+                    0f, 0f, 0f, 0f, rgb,
+                    0.3f, 0.59f, 0.11f, 0f, 0f
+                )
+            )
+        )
+    }
     Image(
         painter = painterResource(id = R.drawable.ic_send_lunveil),
         contentDescription = "Отправить",
-        colorFilter = SendMonochromeFilter,
+        colorFilter = filter,
         modifier = modifier
             .size(28.dp)
             .alpha(if (active) 1f else 0.45f)
@@ -81,13 +88,21 @@ fun ChatInputBar(
     onValueChange: (String) -> Unit,
     onAttachClick: () -> Unit,
     isUploading: Boolean,
-    replyTo: ChatMessage?,
+    replyTo: ChatMessageUi?,
     onCancelReply: () -> Unit,
     pendingAttachment: PendingAttachment?,
     onCancelAttachment: () -> Unit,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    chatTheme: ChatTheme? = null
 ) {
-    val theme = ThemeManager.currentTheme
+    val global = ThemeManager.currentTheme
+    val panelColor = chatTheme?.panel ?: global.panel
+    val raisedColor = chatTheme?.bubbleOther ?: global.raised
+    val accentColor = chatTheme?.accent ?: global.accent
+    val accentLightColor = chatTheme?.accentLight ?: global.accentLight
+    val textPrimary = chatTheme?.textPrimary ?: global.textPrimary
+    val textSecondary = chatTheme?.textSecondary ?: global.textSecondary
+    val borderColor = chatTheme?.border ?: global.accent.copy(alpha = 0.28f)
     val canSend = (inputText.isNotBlank() || pendingAttachment != null) && !isUploading
 
     Box(
@@ -99,8 +114,8 @@ fun ChatInputBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(theme.panel.copy(alpha = 0.96f))
-                .border(1.dp, theme.accent.copy(alpha = 0.28f), RoundedCornerShape(26.dp))
+                .background(panelColor.copy(alpha = 0.96f))
+                .border(1.dp, borderColor, RoundedCornerShape(26.dp))
                 .padding(horizontal = 6.dp, vertical = 6.dp)
         ) {
             if (pendingAttachment != null) {
@@ -109,7 +124,7 @@ fun ChatInputBar(
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(theme.raised.copy(alpha = 0.65f))
+                        .background(raisedColor.copy(alpha = 0.65f))
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -127,13 +142,13 @@ fun ChatInputBar(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(theme.panel),
+                                .background(panelColor),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.List,
                                 contentDescription = "Файл",
-                                tint = theme.accentLight
+                                tint = accentLightColor
                             )
                         }
                     }
@@ -141,7 +156,7 @@ fun ChatInputBar(
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = if (pendingAttachment.type == "image") "Фото" else pendingAttachment.name,
-                            color = Color(0xFFF5F1FF),
+                            color = textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -150,7 +165,7 @@ fun ChatInputBar(
                         if (pendingAttachment.size > 0L) {
                             Text(
                                 text = formatPendingSize(pendingAttachment.size),
-                                color = Color(0xFF9E95B8),
+                                color = textSecondary,
                                 fontSize = 11.sp
                             )
                         }
@@ -162,7 +177,7 @@ fun ChatInputBar(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Убрать вложение",
-                            tint = Color(0xFF9E95B8),
+                            tint = textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -175,7 +190,7 @@ fun ChatInputBar(
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(theme.raised)
+                        .background(raisedColor)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -184,19 +199,19 @@ fun ChatInputBar(
                             .width(3.dp)
                             .height(28.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(theme.accent)
+                            .background(accentColor)
                     )
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = replyTo.senderName.ifBlank { replyTo.senderNickname },
-                            color = theme.accentLight,
+                            text = replyTo.senderName.ifBlank { "Сообщение" },
+                            color = accentLightColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = replyTo.text.ifBlank { replyTo.fileName.ifBlank { "Вложение" } },
-                            color = Color(0xFF9E95B8),
+                            color = textSecondary,
                             fontSize = 12.sp,
                             maxLines = 1
                         )
@@ -208,7 +223,7 @@ fun ChatInputBar(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Отмена",
-                            tint = Color(0xFF9E95B8),
+                            tint = textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -223,11 +238,11 @@ fun ChatInputBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(theme.raised.copy(alpha = 0.7f))
+                        .background(raisedColor.copy(alpha = 0.7f))
                         .clickable(enabled = !isUploading) { onAttachClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    PaperclipGlyph(color = theme.accentLight)
+                    PaperclipGlyph(color = accentLightColor)
                 }
 
                 Spacer(Modifier.width(6.dp))
@@ -238,25 +253,22 @@ fun ChatInputBar(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 38.dp),
-                    textStyle = TextStyle(
-                        color = Color(0xFFF5F1FF),
-                        fontSize = 15.sp
-                    ),
+                    textStyle = TextStyle(color = textPrimary, fontSize = 15.sp),
                     maxLines = 4,
-                    cursorBrush = SolidColor(theme.accent),
+                    cursorBrush = SolidColor(accentColor),
                     decorationBox = { innerTextField ->
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(theme.raised.copy(alpha = 0.45f))
+                                .background(raisedColor.copy(alpha = 0.45f))
                                 .padding(horizontal = 14.dp, vertical = 9.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (inputText.isEmpty()) {
                                 Text(
                                     text = if (pendingAttachment != null) "Добавить подпись..." else "Сообщение...",
-                                    color = Color(0xFF9E95B8),
+                                    color = textSecondary,
                                     fontSize = 15.sp
                                 )
                             }
@@ -271,10 +283,10 @@ fun ChatInputBar(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(theme.raised.copy(alpha = 0.8f))
+                        .background(raisedColor.copy(alpha = 0.8f))
                         .border(
                             width = 1.2.dp,
-                            color = theme.accentLight.copy(alpha = if (canSend) 0.95f else 0.55f),
+                            color = accentLightColor.copy(alpha = if (canSend) 0.95f else 0.55f),
                             shape = CircleShape
                         )
                         .clickable(enabled = canSend) { onSend() },
@@ -283,11 +295,11 @@ fun ChatInputBar(
                     if (isUploading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = theme.accentLight,
+                            color = accentLightColor,
                             strokeWidth = 2.dp
                         )
                     } else {
-                        SendIcon(active = canSend)
+                        SendIcon(active = canSend, chatTheme = chatTheme)
                     }
                 }
             }
