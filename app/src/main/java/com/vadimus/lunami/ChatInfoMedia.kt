@@ -7,15 +7,21 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +32,8 @@ fun ChatInfoMediaSections(
     chatRoomId: String,
     messages: List<InfoMessage>,
     favorites: Set<String>,
-    onFavoritesChanged: (Set<String>) -> Unit
+    onFavoritesChanged: (Set<String>) -> Unit,
+    onForwardMessage: (InfoMessage) -> Unit
 ) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
@@ -168,13 +175,49 @@ fun ChatInfoMediaSections(
     Spacer(Modifier.height(20.dp))
     ChatSectionTitle("Поиск по переписке")
     Spacer(Modifier.height(8.dp))
-    OutlinedTextField(
-        value = searchQuery,
-        onValueChange = { searchQuery = it },
-        label = { Text("Найти сообщение") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(theme.panel)
+            .border(1.dp, theme.accent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = theme.textSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        BasicTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+            textStyle = TextStyle(color = theme.textPrimary, fontSize = 14.sp),
+            singleLine = true,
+            cursorBrush = SolidColor(theme.accent),
+            decorationBox = { inner ->
+                if (searchQuery.isEmpty()) {
+                    Text("Поиск по сообщениям...", color = theme.textSecondary, fontSize = 14.sp)
+                }
+                inner()
+            }
+        )
+        if (searchQuery.isNotEmpty()) {
+            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(24.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Очистить",
+                    tint = theme.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+
     Spacer(Modifier.height(8.dp))
     if (searchQuery.isNotBlank()) {
         val found = messages.filter {
@@ -184,8 +227,31 @@ fun ChatInfoMediaSections(
             Text("Ничего не найдено", color = theme.textSecondary, fontSize = 13.sp)
         } else {
             found.forEach { m ->
-                Text("• ${m.text.ifBlank { m.fileName }}", color = theme.textPrimary, fontSize = 13.sp)
-                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(theme.raised.copy(alpha = 0.4f))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "• ${m.text.ifBlank { m.fileName.ifBlank { "[Медиа]" } }}",
+                        color = theme.textPrimary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "Переслать",
+                        color = theme.accentLight,
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onForwardMessage(m) }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
     }
