@@ -188,13 +188,13 @@ private fun StatusModeOption(
 fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
-    var disappearing by remember { mutableStateOf(SettingsPrefs.disappearingDefaultSeconds(context)) }
     var preventSave by remember { mutableStateOf(SettingsPrefs.preventGallerySave(context)) }
     var preventScreens by remember { mutableStateOf(SettingsPrefs.preventScreenshots(context)) }
     var autoplayGif by remember { mutableStateOf(SettingsPrefs.autoPlayGif(context)) }
     var swipeReply by remember { mutableStateOf(SettingsPrefs.swipeToReply(context)) }
     var includeMedia by remember { mutableStateOf(SettingsPrefs.forwardIncludeMedia(context)) }
     var displayMode by remember { mutableStateOf(SettingsPrefs.getChatDisplayMode(context)) }
+    var tickStyle by remember { mutableStateOf(ThemeManager.tickStyle) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(theme.background)
@@ -202,11 +202,6 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     ) {
         SettingsHeader("Чаты и пересылка", onBack)
         Spacer(Modifier.height(18.dp))
-        SettingsRow("⏳", "Исчезающие сообщения", "Таймер: ${if (disappearing == "0") "выкл" else "$disappearing сек"}") {
-            disappearing = when (disappearing) { "0" -> "60"; "60" -> "300"; "300" -> "3600"; else -> "0" }
-            SettingsPrefs.setString(context, "disappearing_seconds", disappearing)
-        }
-        Spacer(Modifier.height(10.dp))
         SettingsRow("🗂️", "Отображение чатов", when (displayMode) {
             "grid_square" -> "Квадратные в два ряда"
             "grid_flat" -> "Плоские в два ряда"
@@ -218,6 +213,19 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
                 else -> "standard"
             }
             SettingsPrefs.setChatDisplayMode(context, displayMode)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsRow("✓", "Стиль галочек", when (tickStyle) {
+            "check" -> "Галочки"
+            "dot" -> "Точки"
+            else -> "Полумесяцы"
+        }) {
+            tickStyle = when (tickStyle) {
+                "crescent" -> "check"
+                "check" -> "dot"
+                else -> "crescent"
+            }
+            ThemeManager.setTickStyle(context, tickStyle)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Запрет сохранения фото", "Не сохранять фото автоматически в галерею", preventSave) {
