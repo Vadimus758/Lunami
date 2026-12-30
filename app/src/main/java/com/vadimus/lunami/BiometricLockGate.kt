@@ -15,27 +15,20 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 fun BiometricLockGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var locked by remember { mutableStateOf(SettingsPrefs.isLockRequiredOnResume(context)) }
-    var wasLockedAtStop by remember { mutableStateOf(false) }
+    var locked by remember {
+        mutableStateOf(SettingsPrefs.isLockEnabled(context) && SettingsPrefs.isLocked(context))
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
-                    wasLockedAtStop = locked
-                    if (!locked && SettingsPrefs.isLockEnabled(context)) {
-                        SettingsPrefs.markBackgroundNow(context)
+                    if (SettingsPrefs.isLockEnabled(context)) {
+                        SettingsPrefs.setLocked(context, true)
                     }
                 }
                 Lifecycle.Event.ON_START -> {
-                    if (wasLockedAtStop) {
-                        locked = true
-                        wasLockedAtStop = false
-                    } else {
-                        val need = SettingsPrefs.isLockRequiredOnResume(context)
-                        locked = need
-                        if (!need) SettingsPrefs.markUnlocked(context)
-                    }
+                    locked = SettingsPrefs.isLockEnabled(context) && SettingsPrefs.isLocked(context)
                 }
                 else -> {}
             }
@@ -46,7 +39,7 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
 
     if (locked && SettingsPrefs.isLockEnabled(context)) {
         AppLockScreen(onUnlocked = {
-            SettingsPrefs.markUnlocked(context)
+            SettingsPrefs.setLocked(context, false)
             locked = false
         })
     } else {
