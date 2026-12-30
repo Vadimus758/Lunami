@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -99,6 +100,53 @@ private fun SelectionCircle(selected: Boolean, accentLight: Color, textSecondary
     }
 }
 
+@Composable
+private fun TickIcon(
+    style: String,
+    read: Boolean,
+    accentLight: Color,
+    textSecondary: Color
+) {
+    val color = if (read) accentLight else textSecondary
+    when (style) {
+        "check" -> {
+            if (read) {
+                Row {
+                    Icon(Icons.Default.Check, null, tint = color, modifier = Modifier.size(14.dp))
+                    Icon(
+                        Icons.Default.Check, null, tint = color,
+                        modifier = Modifier.size(14.dp).offset(x = (-6).dp)
+                    )
+                }
+            } else {
+                Icon(Icons.Default.Check, null, tint = color, modifier = Modifier.size(14.dp))
+            }
+        }
+        "dot" -> {
+            Row {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+                if (read) {
+                    Spacer(Modifier.width(2.dp))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+                }
+            }
+        }
+        else -> {
+            if (read) {
+                Row {
+                    CrescentTick(color = color, modifier = Modifier.size(12.dp))
+                    CrescentTick(
+                        color = color,
+                        modifier = Modifier.size(12.dp).offset(x = (-4).dp)
+                    )
+                }
+            } else {
+                CrescentTick(color = color, modifier = Modifier.size(12.dp))
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatMessageBubble(
@@ -110,6 +158,7 @@ fun ChatMessageBubble(
     menuExpanded: Boolean,
     selectionMode: Boolean,
     selected: Boolean,
+    tickStyle: String,
     onDismissMenu: () -> Unit,
     onOpenMenu: () -> Unit,
     onToggleSelect: () -> Unit,
@@ -222,17 +271,12 @@ fun ChatMessageBubble(
                     Text(chatFormatTime(msg.timestamp), color = textSecondary, fontSize = 10.sp)
                     if (isMine) {
                         Spacer(Modifier.width(5.dp))
-                        if (msg.read) {
-                            Row {
-                                CrescentTick(color = accentLight, modifier = Modifier.size(12.dp))
-                                CrescentTick(
-                                    color = accentLight,
-                                    modifier = Modifier.size(12.dp).offset(x = (-4).dp)
-                                )
-                            }
-                        } else {
-                            CrescentTick(color = textSecondary, modifier = Modifier.size(12.dp))
-                        }
+                        TickIcon(
+                            style = tickStyle,
+                            read = msg.read,
+                            accentLight = accentLight,
+                            textSecondary = textSecondary
+                        )
                     }
                 }
             }
