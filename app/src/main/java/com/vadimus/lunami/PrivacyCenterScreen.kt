@@ -1,7 +1,6 @@
 package com.vadimus.lunami
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,7 +39,6 @@ fun PrivacyCenterScreen(myHardwareId: String, onBack: () -> Unit) {
     var allowMessages by remember { mutableStateOf(true) }
     var showAvatar by remember { mutableStateOf(true) }
     var showId by remember { mutableStateOf(true) }
-    var showActivity by remember { mutableStateOf(true) }
 
     DisposableEffect(myHardwareId) {
         val reg = db.collection("users").document(myHardwareId)
@@ -54,7 +51,6 @@ fun PrivacyCenterScreen(myHardwareId: String, onBack: () -> Unit) {
                     allowMessages = doc.getBoolean("allowMessages") ?: true
                     showAvatar = doc.getBoolean("showAvatar") ?: true
                     showId = doc.getBoolean("showId") ?: true
-                    showActivity = doc.getBoolean("showActivity") ?: true
                 }
             }
         onDispose { reg.remove() }
@@ -84,10 +80,12 @@ fun PrivacyCenterScreen(myHardwareId: String, onBack: () -> Unit) {
         ) {
             Text("Что видят другие", color = theme.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            Text("Статус: ${if (statusMode == "hidden") "Скрыто" else if (statusMode == "recent") "Недавно" else "В сети"}", color = theme.textSecondary, fontSize = 13.sp)
+            Text(
+                "Статус: ${if (statusMode == "hidden") "Скрыто" else if (statusMode == "recent") "Недавно" else "В сети"}",
+                color = theme.textSecondary, fontSize = 13.sp
+            )
             Text("ID: ${if (showId) publicId else "скрыт"}", color = theme.textSecondary, fontSize = 13.sp)
             Text("Аватар: ${if (showAvatar && avatarUrl.isNotBlank()) "виден" else "скрыт"}", color = theme.textSecondary, fontSize = 13.sp)
-            Text("Активность: ${if (showActivity) "видна" else "скрыта"}", color = theme.textSecondary, fontSize = 13.sp)
         }
 
         Spacer(Modifier.height(18.dp))
@@ -112,11 +110,6 @@ fun PrivacyCenterScreen(myHardwareId: String, onBack: () -> Unit) {
         SettingsSwitchRow("Показывать ID", "Другие видят ваш публичный ID", showId) {
             showId = it
             update("showId", it)
-        }
-        Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Показывать активность", "Другие видят статус «В сети» и «Был недавно»", showActivity) {
-            showActivity = it
-            update("showActivity", it)
         }
         Spacer(Modifier.height(24.dp))
     }
