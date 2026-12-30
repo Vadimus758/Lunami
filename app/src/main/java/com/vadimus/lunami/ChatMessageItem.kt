@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,14 +40,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class ChatMessageUi(
     val id: String,
@@ -55,7 +63,9 @@ data class ChatMessageUi(
     val timestamp: Long,
     val forwarded: Boolean,
     val read: Boolean,
-    val readBy: List<String> = emptyList()
+    val readBy: List<String> = emptyList(),
+    val replyToSender: String = "",
+    val replyToText: String = ""
 )
 
 fun chatFormatTime(ts: Long): String =
@@ -163,6 +173,7 @@ fun ChatMessageBubble(
     onOpenMenu: () -> Unit,
     onToggleSelect: () -> Unit,
     onStartSelection: () -> Unit,
+    onReply: () -> Unit,
     onForward: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -179,8 +190,27 @@ fun ChatMessageBubble(
     val isImage = msg.fileUrl.isNotBlank() && guessType(msg.fileName, msg.fileUrl) == "image"
     val isFile = msg.fileUrl.isNotBlank() && !isImage
 
+    var offsetX by remember { mutableStateOf(0f) }
+
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .pointerInput(msg.id) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (offsetX < -120f) {
+                            onReply()
+                        }
+                        offsetX = 0f
+                    },
+                    onDragCancel = { offsetX = 0f }
+                ) { change, dragAmount ->
+                    change.consume()
+                    offsetX = (offsetX + dragAmount).coerceIn(-200f, 0f)
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -210,6 +240,30 @@ fun ChatMessageBubble(
                         color = if (isMine) bubbleMineText.copy(alpha = 0.75f) else accentLight,
                         fontSize = 10.sp
                     )
+                }
+
+                if (msg.replyToText.isNotBlank()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            msg.replyToSender.ifBlank { "Ответ" },
+                            color = accentLight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            msg.replyToText,
+                            color = textColor.copy(alpha = 0.8f),
+                            fontSize = 12.sp,
+                            maxLines = 2
+                        )
+                    }
                 }
 
                 if (isImage) {
