@@ -1,6 +1,7 @@
 package com.vadimus.lunami
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,7 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -91,10 +93,13 @@ private fun MainAppContent() {
     var viewUserProfileId by remember { mutableStateOf<String?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
     var showVault by remember { mutableStateOf(false) }
+    var showArchivedChats by remember { mutableStateOf(false) }
+    var mainMenu by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
         when {
             showVault -> showVault = false
+            showArchivedChats -> showArchivedChats = false
             showRecoveryKey -> showRecoveryKey = false
             showCreateSheet -> showCreateSheet = false
             activeChatId != null -> activeChatId = null
@@ -236,6 +241,29 @@ private fun MainAppContent() {
         return
     }
 
+    if (showArchivedChats) {
+        Column(Modifier.fillMaxSize().background(theme.background)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LunveilBackButton(onClick = { showArchivedChats = false })
+                Spacer(Modifier.width(12.dp))
+                Text("Архив чатов", color = theme.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            ChatListScreen(
+                myHardwareId = myHardwareId,
+                showArchivedOnly = true,
+                onChatClick = { id, name ->
+                    showArchivedChats = false
+                    activeChatId = id
+                    activeChatName = name
+                }
+            )
+        }
+        return
+    }
+
     if (showRecoveryKey) {
         Box(Modifier.fillMaxSize().background(theme.background)) {
             RecoveryKeyDisplayScreen(key = recoveryKey, onDone = { showRecoveryKey = false })
@@ -319,8 +347,47 @@ private fun MainAppContent() {
                             IconButton(onClick = { showVault = true }) {
                                 Icon(Icons.Default.Lock, "Лунный сейф", tint = Color.White)
                             }
-                            IconButton(onClick = { currentTab = "search" }) {
-                                Icon(Icons.Default.Search, "Поиск", tint = Color.White)
+                            Box {
+                                IconButton(onClick = { mainMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, "Ещё", tint = Color.White)
+                                }
+                                DropdownMenu(
+                                    expanded = mainMenu,
+                                    onDismissRequest = { mainMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Архив чатов") },
+                                        onClick = {
+                                            mainMenu = false
+                                            showArchivedChats = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Отметить все прочитанными") },
+                                        onClick = {
+                                            mainMenu = false
+                                            db.collection("chats")
+                                                .whereArrayContains("participants", myHardwareId)
+                                                .get()
+                                                .addOnSuccessListener { snap ->
+                                                    val batch = db.batch()
+                                                    snap.documents.forEach { doc ->
+                                                        batch.update(
+                                                            doc.reference,
+                                                            "unreadCounts.$myHardwareId",
+                                                            0
+                                                        )
+                                                    }
+                                                    batch.commit()
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Все чаты отмечены прочитанными",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                        }
+                                    )
+                                }
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
