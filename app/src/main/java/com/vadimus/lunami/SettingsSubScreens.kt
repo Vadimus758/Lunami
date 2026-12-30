@@ -190,9 +190,11 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     val theme = ThemeManager.currentTheme
     var disappearing by remember { mutableStateOf(SettingsPrefs.disappearingDefaultSeconds(context)) }
     var preventSave by remember { mutableStateOf(SettingsPrefs.preventGallerySave(context)) }
+    var preventScreens by remember { mutableStateOf(SettingsPrefs.preventScreenshots(context)) }
     var autoplayGif by remember { mutableStateOf(SettingsPrefs.autoPlayGif(context)) }
     var swipeReply by remember { mutableStateOf(SettingsPrefs.swipeToReply(context)) }
     var includeMedia by remember { mutableStateOf(SettingsPrefs.forwardIncludeMedia(context)) }
+    var displayMode by remember { mutableStateOf(SettingsPrefs.getChatDisplayMode(context)) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(theme.background)
@@ -205,8 +207,27 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
             SettingsPrefs.setString(context, "disappearing_seconds", disappearing)
         }
         Spacer(Modifier.height(10.dp))
+        SettingsRow("🗂️", "Отображение чатов", when (displayMode) {
+            "grid_square" -> "Квадратные в два ряда"
+            "grid_flat" -> "Плоские в два ряда"
+            else -> "Стандарт"
+        }) {
+            displayMode = when (displayMode) {
+                "standard" -> "grid_square"
+                "grid_square" -> "grid_flat"
+                else -> "standard"
+            }
+            SettingsPrefs.setChatDisplayMode(context, displayMode)
+        }
+        Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Запрет сохранения фото", "Не сохранять фото автоматически в галерею", preventSave) {
             preventSave = it; SettingsPrefs.setBool(context, "prevent_gallery_save", it)
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSwitchRow("Запрет скриншотов", "Блокировать скриншоты и запись экрана в чатах", preventScreens) {
+            preventScreens = it
+            SettingsPrefs.setPreventScreenshots(context, it)
+            (context as? Activity)?.recreate()
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Автовоспроизведение GIF", "Запускать GIF автоматически", autoplayGif) {
