@@ -29,7 +29,6 @@ object SettingsPrefs {
         prefs(context).edit().putLong(key, value).apply()
     }
 
-    // Блокировка
     fun isLockEnabled(context: Context): Boolean = getBool(context, "lock_enabled", false)
     fun setLockEnabled(context: Context, v: Boolean) = setBool(context, "lock_enabled", v)
 
@@ -92,7 +91,6 @@ object SettingsPrefs {
         if (isLockEnabled(context)) setLocked(context, true)
     }
 
-    // Уведомления и приватность
     fun hideNotificationContent(context: Context) = getBool(context, "hide_notif_content", false)
     fun readReceipts(context: Context) = getBool(context, "read_receipts", true)
     fun typingIndicator(context: Context) = getBool(context, "typing_indicator", true)
@@ -106,15 +104,15 @@ object SettingsPrefs {
     fun highContrast(context: Context) = getBool(context, "high_contrast", false)
     fun fontScale(context: Context) = getString(context, "font_scale", "100")
 
-    // Отображение чатов
+    fun getTickStyle(context: Context): String = getString(context, "tick_style", "crescent")
+    fun setTickStyle(context: Context, v: String) = setString(context, "tick_style", v)
+
     fun getChatDisplayMode(context: Context) = getString(context, "chat_display_mode", "standard")
     fun setChatDisplayMode(context: Context, v: String) = setString(context, "chat_display_mode", v)
 
-    // Синхронизация образа
     fun getDefaultChatTheme(context: Context) = getString(context, "default_chat_theme", "")
     fun setDefaultChatTheme(context: Context, v: String) = setString(context, "default_chat_theme", v)
 
-    // Заблокированные
     fun getBlockedUsers(context: Context): Set<String> =
         prefs(context).getStringSet("blocked_users", emptySet()) ?: emptySet()
 
@@ -130,7 +128,6 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("blocked_users", set).apply()
     }
 
-    // Закреплённые и архивные
     fun getPinnedChats(context: Context): Set<String> =
         prefs(context).getStringSet("pinned_chats", emptySet()) ?: emptySet()
 
@@ -149,7 +146,6 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("archived_chats", set).apply()
     }
 
-    // Избранное
     fun getFavorites(context: Context, chatId: String): Set<String> =
         prefs(context).getStringSet("fav_$chatId", emptySet()) ?: emptySet()
 
@@ -159,7 +155,6 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("fav_$chatId", set).apply()
     }
 
-    // Лунный сейф
     fun getVaultChats(context: Context): Set<String> =
         prefs(context).getStringSet("vault_chats", emptySet()) ?: emptySet()
 
