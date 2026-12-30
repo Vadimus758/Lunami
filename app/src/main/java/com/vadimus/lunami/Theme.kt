@@ -5,10 +5,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 
 val Void: Color @Composable get() = MaterialTheme.colorScheme.background
@@ -19,34 +23,46 @@ val Lilac: Color @Composable get() = MaterialTheme.colorScheme.secondary
 
 @Composable
 fun LunamiTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
     val preset = ThemeManager.currentTheme
+    val highContrast = SettingsPrefs.highContrast(context)
+    val fontScale = (SettingsPrefs.fontScale(context).toIntOrNull() ?: 100) / 100f
+
+    val effectivePreset = if (highContrast) {
+        preset.copy(
+            textPrimary = Color.White,
+            textSecondary = Color(0xFFDDDDDD),
+            border = preset.accent
+        )
+    } else preset
+
     val scheme = if (preset.isLight) {
         lightColorScheme(
-            primary = preset.accent,
+            primary = effectivePreset.accent,
             onPrimary = Color.White,
-            secondary = preset.accentLight,
+            secondary = effectivePreset.accentLight,
             onSecondary = Color.White,
-            background = preset.background,
-            onBackground = preset.textPrimary,
-            surface = preset.panel,
-            onSurface = preset.textPrimary,
-            surfaceVariant = preset.raised,
-            onSurfaceVariant = preset.textSecondary,
-            outline = preset.accent.copy(alpha = 0.3f)
+            background = effectivePreset.background,
+            onBackground = effectivePreset.textPrimary,
+            surface = effectivePreset.panel,
+            onSurface = effectivePreset.textPrimary,
+            surfaceVariant = effectivePreset.raised,
+            onSurfaceVariant = effectivePreset.textSecondary,
+            outline = effectivePreset.accent.copy(alpha = 0.3f)
         )
     } else {
         darkColorScheme(
-            primary = preset.accent,
+            primary = effectivePreset.accent,
             onPrimary = Color.White,
-            secondary = preset.accentLight,
+            secondary = effectivePreset.accentLight,
             onSecondary = Color.White,
-            background = preset.background,
-            onBackground = preset.textPrimary,
-            surface = preset.panel,
-            onSurface = preset.textPrimary,
-            surfaceVariant = preset.raised,
-            onSurfaceVariant = preset.textSecondary,
-            outline = preset.accent.copy(alpha = 0.3f)
+            background = effectivePreset.background,
+            onBackground = effectivePreset.textPrimary,
+            surface = effectivePreset.panel,
+            onSurface = effectivePreset.textPrimary,
+            surfaceVariant = effectivePreset.raised,
+            onSurfaceVariant = effectivePreset.textSecondary,
+            outline = effectivePreset.accent.copy(alpha = 0.3f)
         )
     }
 
@@ -63,5 +79,10 @@ fun LunamiTheme(content: @Composable () -> Unit) {
         }
     }
 
-    MaterialTheme(colorScheme = scheme, content = content)
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, fontScale = fontScale)
+    ) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }
