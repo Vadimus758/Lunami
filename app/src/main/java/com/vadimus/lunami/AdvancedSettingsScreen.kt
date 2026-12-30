@@ -35,7 +35,6 @@ fun AdvancedSettingsScreen(
         "notifications" -> NotificationsSettingsSubScreen { sub = "main" }
         "privacy" -> PrivacySettingsSubScreen(myHardwareId) { sub = "main" }
         "privacy_center" -> PrivacyCenterScreen(myHardwareId, { sub = "main" })
-        "vault" -> VaultScreen(myHardwareId, { sub = "main" }, onOpenChat)
         "chat_prefs" -> ChatAndForwardSettingsSubScreen(myHardwareId) { sub = "main" }
         "devices" -> DevicesSettingsSubScreen(myHardwareId, myPublicId) { sub = "main" }
         "storage" -> StorageSettingsSubScreen { sub = "main" }
@@ -50,7 +49,6 @@ fun AdvancedSettingsScreen(
             onNotificationsClick = { sub = "notifications" },
             onPrivacyClick = { sub = "privacy" },
             onPrivacyCenterClick = { sub = "privacy_center" },
-            onVaultClick = { sub = "vault" },
             onChatPrefsClick = { sub = "chat_prefs" },
             onRecoveryClick = { sub = "recovery" },
             onDevicesClick = { sub = "devices" },
@@ -71,7 +69,6 @@ fun SettingsMainScreen(
     onNotificationsClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onPrivacyCenterClick: () -> Unit,
-    onVaultClick: () -> Unit,
     onChatPrefsClick: () -> Unit,
     onRecoveryClick: () -> Unit,
     onDevicesClick: () -> Unit,
@@ -95,10 +92,9 @@ fun SettingsMainScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SettingsRow("🎨", "Оформление и иконка", "Темы, иконка, синхронизация образа", onThemeClick)
             SettingsRow("🔔", "Уведомления", "Звук, вибрация, скрытие текста", onNotificationsClick)
-            SettingsRow("💬", "Чаты и пересылка", "Исчезающие, свайпы, отображение, скриншоты", onChatPrefsClick)
+            SettingsRow("💬", "Чаты и пересылка", "Отображение чатов, скриншоты, галочки", onChatPrefsClick)
             SettingsRow("🔒", "Конфиденциальность", "Статус «В сети», прочитано, печатает", onPrivacyClick)
             SettingsRow("🛡️", "Центр приватности", "Что видят другие и разрешения", onPrivacyCenterClick)
-            SettingsRow("🌙", "Лунный сейф", "Скрытые чаты с отдельным входом", onVaultClick)
             SettingsRow("🔐", "Блокировка приложения", "PIN, биометрия", onLockClick)
             SettingsRow("🚫", "Заблокированные", "Список заблокированных", onBlockedClick)
             SettingsRow("🔑", "Ключ восстановления", "Экспорт и создание ключа", onRecoveryClick)
