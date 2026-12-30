@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -74,12 +76,8 @@ fun CrescentTick(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(12.dp)) {
         val w = size.width
         val h = size.height
-        val outer = Path().apply {
-            addOval(Rect(0f, 0f, w, h))
-        }
-        val inner = Path().apply {
-            addOval(Rect(w * 0.34f, h * 0.08f, w * 1.06f, h * 0.92f))
-        }
+        val outer = Path().apply { addOval(Rect(0f, 0f, w, h)) }
+        val inner = Path().apply { addOval(Rect(w * 0.34f, h * 0.08f, w * 1.06f, h * 0.92f)) }
         val crescent = Path.combine(PathOperation.Difference, outer, inner)
         drawPath(crescent, color)
     }
@@ -94,8 +92,12 @@ fun ChatMessageBubble(
     globalTheme: ThemePreset,
     isFavorite: Boolean,
     menuExpanded: Boolean,
+    selectionMode: Boolean,
+    selected: Boolean,
     onDismissMenu: () -> Unit,
     onOpenMenu: () -> Unit,
+    onToggleSelect: () -> Unit,
+    onStartSelection: () -> Unit,
     onForward: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -114,16 +116,32 @@ fun ChatMessageBubble(
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (selectionMode) {
+            Icon(
+                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) accentLight else textSecondary,
+                modifier = Modifier.padding(end = 8.dp).size(22.dp)
+            )
+        }
         Box {
             Column(
                 modifier = Modifier
                     .widthIn(max = 280.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(bubbleColor)
-                    .border(1.dp, borderColor, RoundedCornerShape(18.dp))
-                    .combinedClickable(onClick = onOpenMenu, onLongClick = onOpenMenu)
+                    .border(1.dp, if (selected && selectionMode) accentLight else borderColor, RoundedCornerShape(18.dp))
+                    .combinedClickable(
+                        onClick = {
+                            if (selectionMode) onToggleSelect() else onOpenMenu()
+                        },
+                        onLongClick = {
+                            if (selectionMode) onToggleSelect() else onStartSelection()
+                        }
+                    )
                     .padding(10.dp)
             ) {
                 if (msg.forwarded) {
@@ -208,12 +226,15 @@ fun ChatMessageBubble(
                 }
             }
 
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
-                DropdownMenuItem(text = { Text("Переслать") }, onClick = onForward)
-                DropdownMenuItem(
-                    text = { Text(if (isFavorite) "Убрать из избранного" else "В избранное") },
-                    onClick = onToggleFavorite
-                )
+            if (!selectionMode) {
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
+                    DropdownMenuItem(text = { Text("Переслать") }, onClick = onForward)
+                    DropdownMenuItem(text = { Text("Выбрать несколько") }, onClick = onStartSelection)
+                    DropdownMenuItem(
+                        text = { Text(if (isFavorite) "Убрать из избранного" else "В избранное") },
+                        onClick = onToggleFavorite
+                    )
+                }
             }
         }
     }
