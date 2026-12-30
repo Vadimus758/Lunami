@@ -1,5 +1,7 @@
 package com.vadimus.lunami
 
+import android.app.Activity
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +48,7 @@ fun ChatRoomScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val globalTheme = ThemeManager.currentTheme
     val listState = rememberLazyListState()
+    val activity = context as? Activity
 
     var messages by remember { mutableStateOf<List<ChatMessageUi>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
@@ -54,6 +57,7 @@ fun ChatRoomScreen(
     var showManage by remember { mutableStateOf(false) }
     var chatThemeId by remember { mutableStateOf<String?>(null) }
     var chatDisappearingSeconds by remember { mutableStateOf(0L) }
+    var chatScreenshotsBlocked by remember { mutableStateOf(false) }
     var menuMessageId by remember { mutableStateOf<String?>(null) }
     var favorites by remember { mutableStateOf(SettingsPrefs.getFavorites(context, chatRoomId)) }
     var searchMode by remember { mutableStateOf(false) }
@@ -62,6 +66,7 @@ fun ChatRoomScreen(
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var forwardSingle by remember { mutableStateOf<ForwardItem?>(null) }
     var forwardBatch by remember { mutableStateOf<List<ForwardItem>?>(null) }
+    var replyTarget by remember { mutableStateOf<ChatMessageUi?>(null) }
     var displayName by remember { mutableStateOf(chatName) }
     var otherStatus by remember { mutableStateOf("") }
 
@@ -77,11 +82,28 @@ fun ChatRoomScreen(
     val textSecondary = chatTheme?.textSecondary ?: globalTheme.textSecondary
     val borderColor = chatTheme?.border ?: globalTheme.accent.copy(alpha = 0.15f)
 
+    DisposableEffect(chatScreenshotsBlocked, activity) {
+        if (activity != null) {
+            if (chatScreenshotsBlocked) {
+                activity.window.setFlags(
+                    WindowManager.LayoutParams.FLAG_SECURE,
+                    WindowManager.LayoutParams.FLAG_SECURE
+                )
+            } else {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+        onDispose {
+            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     DisposableEffect(chatRoomId) {
         val regChat = db.collection("chats").document(chatRoomId)
             .addSnapshotListener { doc, _ ->
                 chatThemeId = doc?.getString("chatTheme")
                 chatDisappearingSeconds = doc?.getLong("disappearingSeconds") ?: 0L
+                chatScreenshotsBlocked = doc?.getBoolean("screenshotsBlocked") ?: false
             }
         val regMsg = db.collection("chats").document(chatRoomId)
             .collection("messages")
@@ -106,7 +128,9 @@ fun ChatRoomScreen(
                             timestamp = readLongSafeInfo(d["timestamp"]),
                             forwarded = d["forwarded"] as? Boolean ?: false,
                             read = senderId == myHardwareId && readBy.any { it != myHardwareId },
-                            readBy = readBy
+                            readBy = readBy,
+                            replyToSender = d["replyToSender"] as? String ?: "",
+                            replyToText = d["replyToText"] as? String ?: ""
                         )
                     }
                 }
@@ -234,6 +258,10 @@ fun ChatRoomScreen(
                 selectedIds = setOf(id)
                 menuMessageId = null
             },
+            onReply = { msg ->
+                replyTarget = msg
+                menuMessageId = null
+            },
             onForward = { msg ->
                 forwardSingle = ForwardItem(
                     id = msg.id,
@@ -297,13 +325,14 @@ fun ChatRoomScreen(
                 onValueChange = { inputText = it },
                 onAttachClick = {},
                 isUploading = false,
-                replyTo = null,
-                onCancelReply = {},
+                replyTo = replyTarget,
+                onCancelReply = { replyTarget = null },
                 pendingAttachment = null,
                 onCancelAttachment = {},
                 onSend = {
                     if (inputText.isNotBlank()) {
                         val now = System.currentTimeMillis()
+                        val rt = replyTarget
                         db.collection("chats").document(chatRoomId).collection("messages").add(
                             mapOf(
                                 "senderId" to myHardwareId,
@@ -311,10 +340,13 @@ fun ChatRoomScreen(
                                 "text" to inputText.trim(),
                                 "timestamp" to now,
                                 "readBy" to emptyList<String>(),
-                                "expiresAt" to if (chatDisappearingSeconds > 0L) now + chatDisappearingSeconds * 1000L else 0L
+                                "expiresAt" to if (chatDisappearingSeconds > 0L) now + chatDisappearingSeconds * 1000L else 0L,
+                                "replyToSender" to (rt?.senderName ?: ""),
+                                "replyToText" to (rt?.text ?: "")
                             )
                         )
                         inputText = ""
+                        replyTarget = null
                     }
                 },
                 chatTheme = chatTheme
