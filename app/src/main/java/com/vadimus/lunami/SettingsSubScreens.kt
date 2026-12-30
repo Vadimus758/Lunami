@@ -188,10 +188,7 @@ private fun StatusModeOption(
 fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val theme = ThemeManager.currentTheme
-    var preventSave by remember { mutableStateOf(SettingsPrefs.preventGallerySave(context)) }
-    var preventScreens by remember { mutableStateOf(SettingsPrefs.preventScreenshots(context)) }
     var autoplayGif by remember { mutableStateOf(SettingsPrefs.autoPlayGif(context)) }
-    var swipeReply by remember { mutableStateOf(SettingsPrefs.swipeToReply(context)) }
     var includeMedia by remember { mutableStateOf(SettingsPrefs.forwardIncludeMedia(context)) }
     var displayMode by remember { mutableStateOf(SettingsPrefs.getChatDisplayMode(context)) }
     var tickStyle by remember { mutableStateOf(ThemeManager.tickStyle) }
@@ -228,22 +225,8 @@ fun ChatAndForwardSettingsSubScreen(myHardwareId: String, onBack: () -> Unit) {
             ThemeManager.setTickStyle(context, tickStyle)
         }
         Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Запрет сохранения фото", "Не сохранять фото автоматически в галерею", preventSave) {
-            preventSave = it; SettingsPrefs.setBool(context, "prevent_gallery_save", it)
-        }
-        Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Запрет скриншотов", "Блокировать скриншоты и запись экрана в чатах", preventScreens) {
-            preventScreens = it
-            SettingsPrefs.setPreventScreenshots(context, it)
-            (context as? Activity)?.recreate()
-        }
-        Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Автовоспроизведение GIF", "Запускать GIF автоматически", autoplayGif) {
             autoplayGif = it; SettingsPrefs.setBool(context, "autoplay_gif", it)
-        }
-        Spacer(Modifier.height(10.dp))
-        SettingsSwitchRow("Свайпы в чате", "Свайп для ответа на сообщение", swipeReply) {
-            swipeReply = it; SettingsPrefs.setBool(context, "swipe_reply", it)
         }
         Spacer(Modifier.height(10.dp))
         SettingsSwitchRow("Пересылка с медиа", "Включать фото и файлы при пересылке", includeMedia) {
