@@ -2,7 +2,6 @@ package com.vadimus.lunami
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,12 +31,16 @@ fun ChatManageScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
     var disappearing by remember { mutableStateOf(0L) }
+    var savePhotosBlocked by remember { mutableStateOf(false) }
+    var screenshotsBlocked by remember { mutableStateOf(false) }
     var inVault by remember { mutableStateOf(chatRoomId in SettingsPrefs.getVaultChats(context)) }
 
     LaunchedEffect(chatRoomId) {
         db.collection("chats").document(chatRoomId).get()
             .addOnSuccessListener { doc ->
                 disappearing = doc.getLong("disappearingSeconds") ?: 0L
+                savePhotosBlocked = doc.getBoolean("savePhotosBlocked") ?: false
+                screenshotsBlocked = doc.getBoolean("screenshotsBlocked") ?: false
             }
     }
 
@@ -70,6 +73,28 @@ fun ChatManageScreen(
             db.collection("chats").document(chatRoomId)
                 .update("disappearingSeconds", next)
             Toast.makeText(context, "Таймер обновлён", Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.height(8.dp))
+
+        SettingsSwitchRow(
+            title = "Запрет сохранения фото",
+            subtitle = "Не сохранять фото из этого чата в галерею",
+            checked = savePhotosBlocked
+        ) { checked ->
+            savePhotosBlocked = checked
+            db.collection("chats").document(chatRoomId)
+                .update("savePhotosBlocked", checked)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        SettingsSwitchRow(
+            title = "Запрет скриншотов",
+            subtitle = "Блокировать скриншоты и запись экрана в этом чате",
+            checked = screenshotsBlocked
+        ) { checked ->
+            screenshotsBlocked = checked
+            db.collection("chats").document(chatRoomId)
+                .update("screenshotsBlocked", checked)
         }
         Spacer(Modifier.height(8.dp))
 
