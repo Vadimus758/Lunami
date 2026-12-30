@@ -29,7 +29,6 @@ object SettingsPrefs {
         prefs(context).edit().putLong(key, value).apply()
     }
 
-    // Блокировка
     fun isLockEnabled(context: Context): Boolean = getBool(context, "lock_enabled", false)
     fun setLockEnabled(context: Context, v: Boolean) = setBool(context, "lock_enabled", v)
 
@@ -51,7 +50,6 @@ object SettingsPrefs {
         }
     }
 
-    // Совместимость со старым кодом
     fun isPinEnabled(context: Context) = isLockEnabled(context) && getLockMethod(context) == "pin"
     fun setPinEnabled(context: Context, v: Boolean) {
         if (v) {
@@ -72,6 +70,10 @@ object SettingsPrefs {
         }
     }
 
+    // Для совместимости со старыми файлами
+    fun getAutoLockMinutes(context: Context) = getString(context, "auto_lock_minutes", "1")
+    fun setAutoLockMinutes(context: Context, v: String) = setString(context, "auto_lock_minutes", v)
+
     fun isLockRequiredOnResume(context: Context): Boolean =
         isLockEnabled(context) && isLocked(context)
 
@@ -90,7 +92,6 @@ object SettingsPrefs {
         if (isLockEnabled(context)) setLocked(context, true)
     }
 
-    // Остальные настройки
     fun hideNotificationContent(context: Context) = getBool(context, "hide_notif_content", false)
     fun readReceipts(context: Context) = getBool(context, "read_receipts", true)
     fun typingIndicator(context: Context) = getBool(context, "typing_indicator", true)
