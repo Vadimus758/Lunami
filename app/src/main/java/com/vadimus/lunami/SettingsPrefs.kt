@@ -29,6 +29,7 @@ object SettingsPrefs {
         prefs(context).edit().putLong(key, value).apply()
     }
 
+    // Блокировка
     fun isLockEnabled(context: Context): Boolean = getBool(context, "lock_enabled", false)
     fun setLockEnabled(context: Context, v: Boolean) = setBool(context, "lock_enabled", v)
 
@@ -70,7 +71,6 @@ object SettingsPrefs {
         }
     }
 
-    // Для совместимости со старыми файлами
     fun getAutoLockMinutes(context: Context) = getString(context, "auto_lock_minutes", "1")
     fun setAutoLockMinutes(context: Context, v: String) = setString(context, "auto_lock_minutes", v)
 
@@ -92,17 +92,29 @@ object SettingsPrefs {
         if (isLockEnabled(context)) setLocked(context, true)
     }
 
+    // Уведомления и приватность
     fun hideNotificationContent(context: Context) = getBool(context, "hide_notif_content", false)
     fun readReceipts(context: Context) = getBool(context, "read_receipts", true)
     fun typingIndicator(context: Context) = getBool(context, "typing_indicator", true)
     fun disappearingDefaultSeconds(context: Context) = getString(context, "disappearing_seconds", "0")
     fun preventGallerySave(context: Context) = getBool(context, "prevent_gallery_save", false)
+    fun preventScreenshots(context: Context) = getBool(context, "prevent_screenshots", false)
+    fun setPreventScreenshots(context: Context, v: Boolean) = setBool(context, "prevent_screenshots", v)
     fun autoPlayGif(context: Context) = getBool(context, "autoplay_gif", true)
     fun swipeToReply(context: Context) = getBool(context, "swipe_reply", true)
     fun forwardIncludeMedia(context: Context) = getBool(context, "forward_include_media", true)
     fun highContrast(context: Context) = getBool(context, "high_contrast", false)
     fun fontScale(context: Context) = getString(context, "font_scale", "100")
 
+    // Отображение чатов
+    fun getChatDisplayMode(context: Context) = getString(context, "chat_display_mode", "standard")
+    fun setChatDisplayMode(context: Context, v: String) = setString(context, "chat_display_mode", v)
+
+    // Синхронизация образа
+    fun getDefaultChatTheme(context: Context) = getString(context, "default_chat_theme", "")
+    fun setDefaultChatTheme(context: Context, v: String) = setString(context, "default_chat_theme", v)
+
+    // Заблокированные
     fun getBlockedUsers(context: Context): Set<String> =
         prefs(context).getStringSet("blocked_users", emptySet()) ?: emptySet()
 
@@ -118,6 +130,7 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("blocked_users", set).apply()
     }
 
+    // Закреплённые и архивные
     fun getPinnedChats(context: Context): Set<String> =
         prefs(context).getStringSet("pinned_chats", emptySet()) ?: emptySet()
 
@@ -136,6 +149,7 @@ object SettingsPrefs {
         prefs(context).edit().putStringSet("archived_chats", set).apply()
     }
 
+    // Избранное
     fun getFavorites(context: Context, chatId: String): Set<String> =
         prefs(context).getStringSet("fav_$chatId", emptySet()) ?: emptySet()
 
@@ -144,4 +158,17 @@ object SettingsPrefs {
         if (!set.add(msgId)) set.remove(msgId)
         prefs(context).edit().putStringSet("fav_$chatId", set).apply()
     }
+
+    // Лунный сейф
+    fun getVaultChats(context: Context): Set<String> =
+        prefs(context).getStringSet("vault_chats", emptySet()) ?: emptySet()
+
+    fun toggleVaultChat(context: Context, chatId: String) {
+        val set = getVaultChats(context).toMutableSet()
+        if (!set.add(chatId)) set.remove(chatId)
+        prefs(context).edit().putStringSet("vault_chats", set).apply()
+    }
+
+    fun getVaultPin(context: Context) = getString(context, "vault_pin", "")
+    fun setVaultPin(context: Context, pin: String) = setString(context, "vault_pin", pin)
 }
