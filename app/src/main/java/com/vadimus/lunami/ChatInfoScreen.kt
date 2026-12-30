@@ -104,6 +104,7 @@ fun ChatInfoScreen(
         "recent" -> "Недавно"
         else -> if (isOnline) "В сети" else getStatusText(false, lastSeen, false)
     }
+    val themeTitle = ChatThemeManager.get(chatThemeId).title
 
     Column(
         modifier = Modifier
@@ -205,6 +206,14 @@ fun ChatInfoScreen(
             Spacer(Modifier.width(6.dp))
             Text(statusText, color = theme.textSecondary, fontSize = 13.sp)
         }
+
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Тема чата: $themeTitle",
+            color = theme.textSecondary,
+            fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
 
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
