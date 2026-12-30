@@ -85,6 +85,11 @@ fun guessType(fileName: String, fileUrl: String): String {
     }
 }
 
+fun isGifFile(fileName: String, fileUrl: String): Boolean {
+    val lower = (fileName + fileUrl).lowercase()
+    return lower.contains(".gif")
+}
+
 fun readLongSafeInfo(value: Any?): Long = when (value) {
     is Long -> value
     is Int -> value.toLong()
