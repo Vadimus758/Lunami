@@ -67,8 +67,8 @@ private fun SendIcon(active: Boolean, chatTheme: ChatTheme?, modifier: Modifier 
         contentDescription = "Отправить",
         colorFilter = filter,
         modifier = modifier
-            .size(28.dp)
-            .alpha(if (active) 1f else 0.45f)
+            .size(36.dp)
+            .alpha(if (active) 1f else 0.6f)
     )
 }
 
@@ -236,7 +236,7 @@ fun ChatInputBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(42.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(raisedColor.copy(alpha = 0.7f))
                         .clickable(enabled = !isUploading) { onAttachClick() },
@@ -252,7 +252,7 @@ fun ChatInputBar(
                     onValueChange = onValueChange,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 38.dp),
+                        .heightIn(min = 42.dp),
                     textStyle = TextStyle(color = textPrimary, fontSize = 15.sp),
                     maxLines = 4,
                     cursorBrush = SolidColor(accentColor),
@@ -262,7 +262,7 @@ fun ChatInputBar(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(raisedColor.copy(alpha = 0.45f))
-                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (inputText.isEmpty()) {
@@ -281,12 +281,12 @@ fun ChatInputBar(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(52.dp)
                         .clip(CircleShape)
                         .background(raisedColor.copy(alpha = 0.8f))
                         .border(
-                            width = 1.2.dp,
-                            color = accentLightColor.copy(alpha = if (canSend) 0.95f else 0.55f),
+                            width = 1.4.dp,
+                            color = accentLightColor.copy(alpha = if (canSend) 1f else 0.7f),
                             shape = CircleShape
                         )
                         .clickable(enabled = canSend) { onSend() },
@@ -294,7 +294,7 @@ fun ChatInputBar(
                 ) {
                     if (isUploading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(22.dp),
                             color = accentLightColor,
                             strokeWidth = 2.dp
                         )
