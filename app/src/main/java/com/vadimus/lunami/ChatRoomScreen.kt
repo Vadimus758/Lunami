@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
@@ -93,14 +95,15 @@ fun ChatRoomScreen(
                         ChatMessageUi(
                             id = doc.id,
                             senderId = senderId,
-                            senderName = (d["senderName"] as? String) ?: (d["senderNickname"] as? String) ?: "",
+                            senderName = (d["senderName"] as? String)
+                                ?: (d["senderNickname"] as? String) ?: "",
                             text = d["text"] as? String ?: "",
                             fileName = d["fileName"] as? String ?: "",
                             fileUrl = d["fileUrl"] as? String ?: "",
                             fileSize = readLongSafeInfo(d["fileSize"]),
                             timestamp = readLongSafeInfo(d["timestamp"]),
                             forwarded = d["forwarded"] as? Boolean ?: false,
-                            read = senderId == myHardwareId && readBy.isNotEmpty()
+                            read = senderId == myHardwareId && readBy.any { it != myHardwareId }
                         )
                     }
                 }
@@ -108,6 +111,23 @@ fun ChatRoomScreen(
         onDispose {
             regChat.remove()
             regMsg.remove()
+        }
+    }
+
+    // Автоматическая пометка входящих сообщений как прочитанных
+    LaunchedEffect(messages, isAppForeground) {
+        if (!isAppForeground) return@LaunchedEffect
+        val unread = messages.filter { it.senderId != myHardwareId && !it.read && it.senderId.isNotBlank() }
+        if (unread.isNotEmpty()) {
+            val batch = db.batch()
+            unread.forEach { msg ->
+                batch.update(
+                    db.collection("chats").document(chatRoomId)
+                        .collection("messages").document(msg.id),
+                    "readBy", FieldValue.arrayUnion(myHardwareId)
+                )
+            }
+            batch.commit()
         }
     }
 
@@ -261,7 +281,8 @@ fun ChatRoomScreen(
                                 "senderId" to myHardwareId,
                                 "senderName" to myRealName.ifBlank { myNickname },
                                 "text" to inputText.trim(),
-                                "timestamp" to System.currentTimeMillis()
+                                "timestamp" to System.currentTimeMillis(),
+                                "readBy" to emptyList<String>()
                             )
                         )
                     inputText = ""
