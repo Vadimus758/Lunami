@@ -30,21 +30,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun LunveilBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val theme = ThemeManager.currentTheme
+fun LunveilBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    chatTheme: ChatTheme? = null
+) {
+    val global = ThemeManager.currentTheme
+    val bg = chatTheme?.panel ?: global.panel
+    val borderColor = chatTheme?.border ?: global.accent.copy(alpha = 0.35f)
+    val tint = chatTheme?.accentLight ?: global.accentLight
+
     Box(
         modifier = modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(theme.panel)
-            .border(1.dp, theme.accent.copy(alpha = 0.35f), CircleShape)
+            .background(bg)
+            .border(1.dp, borderColor, CircleShape)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = "Назад",
-            tint = theme.accentLight,
+            tint = tint,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -64,7 +72,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsRow(emoji: String, title: String, subtitle: String = "", onClick: () -> Unit) {
+fun SettingsRow(
+    emoji: String,
+    title: String,
+    subtitle: String = "",
+    onClick: () -> Unit
+) {
     val theme = ThemeManager.currentTheme
     Row(
         modifier = Modifier
