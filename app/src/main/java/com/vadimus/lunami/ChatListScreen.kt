@@ -56,56 +56,86 @@ private fun readIntSafe(value: Any?): Int = when (value) {
 @Composable
 fun ChatListScreen(
     myHardwareId: String,
-    onChatClick: (String, String) -> Unit
+    onChatClick: (String, String) -> Unit,
+    showArchivedOnly: Boolean = false
 ) {
     val context = LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
     val theme = ThemeManager.currentTheme
 
     var chats by remember { mutableStateOf<List<ChatListEntry>>(emptyList()) }
+    var namesCache by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val vault = SettingsPrefs.getVaultChats(context)
     val archived = SettingsPrefs.getArchivedChats(context)
     val pinned = SettingsPrefs.getPinnedChats(context)
     val displayMode = SettingsPrefs.getChatDisplayMode(context)
 
-    DisposableEffect(myHardwareId) {
+    DisposableEffect(myHardwareId, showArchivedOnly) {
         val reg = db.collection("chats")
             .whereArrayContains("participants", myHardwareId)
             .addSnapshotListener { snap, _ ->
                 if (snap != null) {
-                    chats = snap.documents.map { doc ->
+                    val raw = snap.documents.map { doc ->
                         val d = doc.data ?: emptyMap()
+                        val participants = (d["participants"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                        val otherId = participants.firstOrNull { it != myHardwareId }
                         val unreadMap = d["unreadCounts"] as? Map<*, *>
-                        ChatListEntry(
+                        val storedName = (d["name"] as? String)?.takeIf { it.isNotBlank() }
+                            ?: (d["chatName"] as? String)?.takeIf { it.isNotBlank() }
+                        val entry = ChatListEntry(
                             id = doc.id,
-                            name = (d["name"] as? String)
-                                ?: (d["chatName"] as? String)
-                                ?: doc.id,
+                            name = storedName ?: namesCache[otherId] ?: otherId ?: doc.id,
                             lastMessage = d["lastMessage"] as? String ?: "",
                             time = readLongSafeInfo(d["lastMessageTime"]),
                             unread = readIntSafe(unreadMap?.get(myHardwareId))
                         )
+                        Triple(otherId, storedName, entry)
+                    }
+                    chats = raw.map { it.third }
+
+                    raw.forEach { (otherId, storedName, _) ->
+                        if (storedName == null && otherId != null && namesCache[otherId] == null) {
+                            db.collection("users").document(otherId).get()
+                                .addOnSuccessListener { u ->
+                                    val nick = u.getString("nickname") ?: ""
+                                    val real = u.getString("realName") ?: ""
+                                    val pub = u.getString("publicId") ?: ""
+                                    val resolved = real.ifBlank { nick }.ifBlank { pub }
+                                    if (resolved.isNotBlank()) {
+                                        namesCache = namesCache + (otherId to resolved)
+                                        chats = chats.map {
+                                            if (it.name == otherId) it.copy(name = resolved) else it
+                                        }
+                                    }
+                                }
+                        }
                     }
                 }
             }
         onDispose { reg.remove() }
     }
 
-    val visible = chats
-        .filter { it.id !in vault && it.id !in archived }
-        .sortedWith(
-            compareByDescending<ChatListEntry> { it.id in pinned }
-                .thenByDescending { it.time }
-        )
+    val visible = if (showArchivedOnly) {
+        chats.filter { it.id in archived && it.id !in vault }
+    } else {
+        chats.filter { it.id !in vault && it.id !in archived }
+    }.sortedWith(
+        compareByDescending<ChatListEntry> { it.id in pinned }
+            .thenByDescending { it.time }
+    )
 
     if (visible.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Нет чатов", color = theme.textSecondary, fontSize = 14.sp)
+            Text(
+                if (showArchivedOnly) "Архив пуст" else "Нет чатов",
+                color = theme.textSecondary,
+                fontSize = 14.sp
+            )
         }
         return
     }
 
-    if (displayMode == "standard") {
+    if (displayMode == "standard" || showArchivedOnly) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
