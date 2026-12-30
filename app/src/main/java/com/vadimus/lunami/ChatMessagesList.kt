@@ -34,6 +34,7 @@ fun ChatMessagesList(
     onMenuDismiss: () -> Unit,
     onToggleSelect: (String) -> Unit,
     onStartSelection: (String) -> Unit,
+    onReply: (ChatMessageUi) -> Unit,
     onForward: (ChatMessageUi) -> Unit,
     onToggleFavorite: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -80,6 +81,7 @@ fun ChatMessagesList(
                     onOpenMenu = { onMenuOpen(msg.id) },
                     onToggleSelect = { onToggleSelect(msg.id) },
                     onStartSelection = { onStartSelection(msg.id) },
+                    onReply = { onReply(msg) },
                     onForward = { onForward(msg) },
                     onToggleFavorite = { onToggleFavorite(msg.id) }
                 )
