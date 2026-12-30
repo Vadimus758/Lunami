@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
@@ -344,49 +343,54 @@ private fun MainAppContent() {
                             }
                         },
                         actions = {
-                            IconButton(onClick = { showVault = true }) {
-                                Icon(Icons.Default.Lock, "Лунный сейф", tint = Color.White)
-                            }
-                            Box {
-                                IconButton(onClick = { mainMenu = true }) {
-                                    Icon(Icons.Default.MoreVert, "Ещё", tint = Color.White)
+                            if (currentTab == "chats") {
+                                IconButton(onClick = { showVault = true }) {
+                                    VaultMoonLockIcon(
+                                        modifier = Modifier.size(26.dp),
+                                        color = Color.White
+                                    )
                                 }
-                                DropdownMenu(
-                                    expanded = mainMenu,
-                                    onDismissRequest = { mainMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Архив чатов") },
-                                        onClick = {
-                                            mainMenu = false
-                                            showArchivedChats = true
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Отметить все прочитанными") },
-                                        onClick = {
-                                            mainMenu = false
-                                            db.collection("chats")
-                                                .whereArrayContains("participants", myHardwareId)
-                                                .get()
-                                                .addOnSuccessListener { snap ->
-                                                    val batch = db.batch()
-                                                    snap.documents.forEach { doc ->
-                                                        batch.update(
-                                                            doc.reference,
-                                                            "unreadCounts.$myHardwareId",
-                                                            0
-                                                        )
+                                Box {
+                                    IconButton(onClick = { mainMenu = true }) {
+                                        Icon(Icons.Default.MoreVert, "Ещё", tint = Color.White)
+                                    }
+                                    DropdownMenu(
+                                        expanded = mainMenu,
+                                        onDismissRequest = { mainMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Архив чатов") },
+                                            onClick = {
+                                                mainMenu = false
+                                                showArchivedChats = true
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Отметить все прочитанными") },
+                                            onClick = {
+                                                mainMenu = false
+                                                db.collection("chats")
+                                                    .whereArrayContains("participants", myHardwareId)
+                                                    .get()
+                                                    .addOnSuccessListener { snap ->
+                                                        val batch = db.batch()
+                                                        snap.documents.forEach { doc ->
+                                                            batch.update(
+                                                                doc.reference,
+                                                                "unreadCounts.$myHardwareId",
+                                                                0
+                                                            )
+                                                        }
+                                                        batch.commit()
+                                                        Toast.makeText(
+                                                            context,
+                                                            "Все чаты отмечены прочитанными",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
                                                     }
-                                                    batch.commit()
-                                                    Toast.makeText(
-                                                        context,
-                                                        "Все чаты отмечены прочитанными",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                        }
-                                    )
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         },
